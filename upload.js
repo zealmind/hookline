@@ -6,7 +6,7 @@
   let ffmpegPromise=null;
   async function getFFmpeg(){if(!ffmpegPromise)ffmpegPromise=(async()=>{
       const {FFmpeg}=await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.13.0/dist/esm/index.js');
-      const engine=new FFmpeg(),base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.13.0/dist/umd',moduleBase='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.13.0/dist/esm',urls=[];
+      const engine=new FFmpeg(),base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.13.0/dist/esm',moduleBase='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.13.0/dist/esm',urls=[];
       try{
         const coreURL=await blobURL(base+'/ffmpeg-core.js','text/javascript');urls.push(coreURL);
         const wasmURL=await blobURL(base+'/ffmpeg-core.wasm','application/wasm');urls.push(wasmURL);
