@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Hookline</title>
+<meta name="theme-color" content="#ff6b2c">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1014);--ink:light-dark(#1f0f16,#fbeee8);--soft:light-dark(#6d5a61,#bda9a9);--line:light-dark(#e8dcdc,#3b2a30);--hit:light-dark(#ffe6d9,#40231d);--hot:#ff6b2c;--dark:#1f0f16}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Familjen Grotesk',system-ui,sans-serif;overflow-x:clip}
+.band{padding:24px max(5vw,16px)}.in{max-width:1100px;margin:auto}
+button,input,select,.pick{font:inherit;min-height:44px;border-radius:8px}
+button,.pick{cursor:pointer;border:0;padding:8px 16px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+:focus-visible,.pick:focus-within{outline:3px solid currentColor;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+#player{background:var(--hot);color:var(--dark)}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.05;margin:0 0 6px;overflow-wrap:anywhere}
+#what{margin:0 0 16px;min-height:1.5em}
+#wave{display:block;width:100%;height:clamp(130px,24vw,210px);touch-action:pan-y;cursor:crosshair}
+.time{display:flex;justify-content:space-between;font-variant-numeric:tabular-nums;font-weight:500;margin:4px 0 14px}
+#player button{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px var(--dark)}
+#player button.on,#player #play{background:var(--dark);color:#fff}#play{min-width:104px}
+.seg{display:flex}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;margin-left:-2px}
+.gap{margin-top:12px}
+#clips{list-style:none;padding:0;margin:14px 0 0}
+#clips li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:2px solid #1f0f1633}
+#clips input{width:84px;background:#fff;color:var(--dark);border:0;padding:0 10px;font-variant-numeric:tabular-nums}
+.main button{flex:1;min-height:64px;font-size:18px}.main #play{flex:1.6}
+dialog{border:0;border-radius:14px;padding:24px;background:var(--bg);color:var(--ink);width:min(92vw,380px)}dialog::backdrop{background:var(--hot)}dialog h2{margin:0 0 12px;font-size:28px;line-height:1.1}dialog input,dialog button{width:100%;margin-top:10px}dialog input{padding:0 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}dialog button{background:var(--ink);color:var(--bg)}
+</style>
+<section id="player" class="band"><div class="in">
+<h1 id="title">Hookline</h1>
+<p id="what" role="status">Loading your songs</p>
+<canvas id="wave" tabindex="0" role="slider" aria-label="Song position" aria-valuemin="0" aria-valuemax="0" aria-valuenow="0"></canvas>
+<div class="time"><span id="now">0:00.0</span><span id="len">0:00.0</span></div>
+<div class="row main"><button id="prev" aria-label="Previous clip">Previous</button><button id="play">Play mix</button><button id="next" aria-label="Skip to next clip">Skip</button></div>
+<div class="row gap"><button id="rep" aria-pressed="false">Repeat this clip</button><button id="shuffle">Reshuffle</button><button id="full">Open full song to tag</button></div>
+<div class="row gap" id="tagrow" hidden><button id="mstart">Mark start</button><button id="mend">Mark end</button><button id="back">Back to mix</button><span>or drag across the waveform</span></div>
+<ul id="clips"></ul>
+</div></section>
+<style>
+.pick{position:relative;background:var(--ink);color:var(--bg)}.pick.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#find,#secs{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:0 12px}#find{flex:1 1 180px}#secs{width:76px}
+label.opt{display:flex;gap:8px;align-items:center;min-height:44px}label.opt input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--hot)}
+#list{list-style:none;padding:0;margin:12px 0}
+#list li{display:flex;border-top:1px solid var(--line)}#list li.cur{background:var(--hit)}
+#list button{background:none;color:inherit;font-weight:500}
+#list .s{flex:1;justify-content:space-between;gap:12px;text-align:start;padding:10px 12px}#list .s span:first-child{overflow-wrap:anywhere}
+#list small{font-size:14px;color:var(--soft);flex:none}
+.note{color:var(--soft);font-size:15px;max-width:70ch}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;max-width:92vw}#toast button{background:transparent;color:inherit;text-decoration:underline}
+body.drop{outline:6px dashed var(--hot);outline-offset:-10px}
+</style>
+<section class="band"><div class="in">
+<div class="row"><input id="find" type="search" placeholder="Find a song" aria-label="Find a song"></div>
+<div class="row gap"><label class="opt">Random part length <input id="secs" type="number" min="5" max="300" value="30"> seconds</label>
+<label class="opt"><input id="fade" type="checkbox" checked>Fade between clips</label><label class="opt"><input id="only" type="checkbox">Tagged songs only</label></div>
+<ul id="list"></ul>
+<p class="note" id="note">Tap a song to hear all of it and tag the parts you like. Changes to tags and settings reach the mix when you reshuffle.</p>
+<p><button id="out" class="pick alt">Log out</button></p>
+</div></section>
+<div id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
+<dialog id="login"><form id="lf"><h2>Log in to Hookline</h2><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button>Log in</button><p id="lerr" role="alert"></p></form></dialog>
+<audio id="au" preload="auto"></audio>
+<script src="app.js"></script></body></html>
