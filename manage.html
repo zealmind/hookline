@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Manage library · Hookline</title>
+<meta name="theme-color" content="#dce9df">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfa,#171c18);--ink:light-dark(#29342d,#f0f4f0);--soft:light-dark(#64746a,#b5c0b7);--line:light-dark(#dce5dd,#354139);--hit:light-dark(#eaf1eb,#2d3930);--hot:#dce9df;--dark:#293b30}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Familjen Grotesk',system-ui,sans-serif}
+.band{padding:24px max(5vw,16px)}.in{max-width:1100px;margin:auto}
+h1{font-size:clamp(28px,5vw,46px);line-height:1.05;margin:0 0 6px}h2{font-size:25px;margin:0 0 12px}h3{font-size:19px;margin:0}
+button,input,select,.pick{font:inherit;min-height:44px;border-radius:8px}
+button,.pick{cursor:pointer;border:0;padding:8px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+:focus-visible,.pick:focus-within{outline:3px solid currentColor;outline-offset:2px}
+button{background:var(--dark);color:#fff}button.alt,.pick.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.gap{margin-top:12px}
+section.card{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:12px}
+input,select{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:0 12px}
+input[type=search]{flex:1 1 180px}
+.pick{position:relative;background:var(--ink);color:var(--bg)}.pick.alt{background:transparent;color:var(--ink)}
+.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.note,.muted{color:var(--soft)}.note{max-width:75ch}
+#upload-status,#message{min-height:1.5em;color:var(--soft)}
+#album-list,#song-list,#playlist-list{list-style:none;margin:0;padding:0}
+#album-list>li,#song-list>li,.playlist{padding:12px 0;border-top:1px solid var(--line)}
+#song-list>li{display:grid;grid-template-columns:minmax(160px,1fr) minmax(150px,.7fr) minmax(180px,.9fr) auto;gap:10px;align-items:center}
+.playlist{margin-top:10px}.playlist summary{font-weight:700;cursor:pointer;padding:8px 0}
+.playlist ul{list-style:none;margin:0;padding:0}.playlist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.playlist li span{flex:1;overflow-wrap:anywhere}
+.album-row,.song-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.album-row strong{flex:1}
+dialog{border:0;border-radius:14px;padding:24px;background:var(--bg);color:var(--ink);width:min(92vw,380px)}
+dialog::backdrop{background:var(--hot)}dialog h2{margin:0 0 12px}
+dialog input,dialog button{width:100%;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;max-width:92vw}
+@media(max-width:720px){#song-list>li{grid-template-columns:1fr 1fr}.song-title{grid-column:1/-1}.row>*{max-width:100%}}
+</style></head><body>
+<header class="band" style="background:var(--hot);color:var(--dark)"><div class="in">
+<div class="row" style="justify-content:space-between"><div><h1>Manage your library</h1><p class="note">Albums are physical folders. Playlists are virtual lists that can contain songs from any album.</p></div><a class="pick alt" href="index.html">Back to player</a></div>
+</div></header>
+<main class="band"><div class="in">
+<section class="card" aria-labelledby="upload-heading">
+<h2 id="upload-heading">Add songs to an album</h2>
+<p class="note">Only the normalized playable MP3 is stored for new uploads. Choose a folder to use each song's parent folder as its album, or enter one album for selected files. The first conversion downloads about 31 MB and uses your device's CPU and memory.</p>
+<div class="row"><input id="upload-album" list="album-options" placeholder="Album folder name for selected files" aria-label="Album folder name"><datalist id="album-options"></datalist></div>
+<div class="row gap"><label class="pick">Choose songs<input id="upload-files" type="file" multiple accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><label class="pick alt">Choose folders<input id="upload-folders" type="file" multiple webkitdirectory directory accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><button id="upload-start" disabled>Upload selected</button><button id="upload-clear" class="alt" hidden>Clear queue</button></div>
+<p id="upload-status" role="status"></p>
+</section>
+
+<section class="card" aria-labelledby="albums-heading">
+<h2 id="albums-heading">Albums</h2>
+<form id="album-form" class="row"><input id="new-album" maxlength="200" placeholder="New album folder name" required aria-label="New album folder name"><button>Create album</button></form>
+<p class="note">An album can be deleted only when it is empty. Deleting a song permanently removes its playable file and any playlist references.</p>
+<ul id="album-list"></ul>
+</section>
+
+<section class="card" aria-labelledby="songs-heading">
+<h2 id="songs-heading">Songs</h2>
+<div class="row"><input id="song-search" type="search" placeholder="Find a song" aria-label="Find a song"><select id="song-filter" aria-label="Filter songs by album"><option value="">All albums</option></select></div>
+<ul id="song-list"></ul>
+</section>
+
+<section class="card" aria-labelledby="playlists-heading">
+<h2 id="playlists-heading">Playlists</h2>
+<form id="playlist-form" class="row"><input id="new-playlist" maxlength="200" placeholder="New playlist name" required aria-label="New playlist name"><button>Create playlist</button></form>
+<p class="note">Removing a song from a playlist removes only that reference; the song stays in its album and library.</p>
+<ul id="playlist-list"></ul>
+</section>
+<p id="message" role="status"></p>
+<p><button id="logout" class="alt">Log out</button></p>
+</div></main>
+<div id="toast" hidden></div>
+<dialog id="login"><form id="login-form"><h2>Log in to Hookline</h2><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button>Log in</button><p id="login-error" role="alert"></p></form></dialog>
+<script src="upload.js"></script><script src="manage.js"></script></body></html>
