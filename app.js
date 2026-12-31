@@ -1,4 +1,4 @@
-{
+(()=>{
 const $=i=>document.getElementById(i),au=$('au'),cv=$('wave'),API='https://suogphqcwgtzpcvukvak.supabase.co/functions/v1/hookline';
 au.crossOrigin='anonymous';
 const ls=(k,v)=>{try{if(v===undefined)return JSON.parse(localStorage.getItem('wm.'+k));localStorage.setItem('wm.'+k,JSON.stringify(v))}catch{return null}};
@@ -13,6 +13,7 @@ let songs=[],byId={},tags={},cur=null;      // cur: song on screen
 let mode='mix';                             // 'mix' joined stream, 'song' one full song
 let mix=null,ready=null,making=null,slot=0,seg=-1,rep=false,resume=null;
 let pend=null,sel=null,want=false,retries=0,jump=null,mediaPath='';
+let uploadQueue=[],uploading=false,ffmpegPromise=null;
 
 async function api(path,opt={}){const headers=new Headers(opt.headers||{}),token=ls('session');
   if(opt.body)headers.set('content-type','application/json');
@@ -27,6 +28,43 @@ function askLogin(){if(!$('login').open)$('login').showModal()}
 $('login').oncancel=e=>e.preventDefault();
 $('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';try{await api('login',{method:'POST',body:JSON.stringify({password:$('pw').value})});$('pw').value='';$('login').close();boot()}catch(x){$('lerr').textContent=x.message}};
 $('out').onclick=async()=>{au.pause();await api('logout',{method:'POST'}).catch(()=>{});localStorage.removeItem('wm.session');location.reload()};
+
+function songId(name,size){let a=0xDEADBEEF,b=0x41C6CE57;const text=name+'|'+size;
+  for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,2654435761)>>>0;b=Math.imul(b^c,1597334677)>>>0}
+  return's'+a.toString(36)+b.toString(36)}
+async function blobURL(url,type){const response=await fetch(url);if(!response.ok)throw Error('Could not download the audio converter');return URL.createObjectURL(new Blob([await response.arrayBuffer()],{type}))}
+async function getFFmpeg(){if(!ffmpegPromise)ffmpegPromise=(async()=>{
+    const {FFmpeg}=await import('https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.13.0/dist/esm/index.js');
+    const engine=new FFmpeg(),base='https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.13.0/dist/umd',moduleBase='https://cdn.jsdelivr.net/npm/@ffmpeg/ffmpeg@0.13.0/dist/esm',urls=[];
+    try{
+      const coreURL=await blobURL(base+'/ffmpeg-core.js','text/javascript');urls.push(coreURL);
+      const wasmURL=await blobURL(base+'/ffmpeg-core.wasm','application/wasm');urls.push(wasmURL);
+      const classWorkerURL=URL.createObjectURL(new Blob([`import ${JSON.stringify(moduleBase+'/worker.js')};`],{type:'text/javascript'}));urls.push(classWorkerURL);
+      await engine.load({classWorkerURL,coreURL,wasmURL});return engine
+    }catch(error){engine.terminate();throw error}
+    finally{for(const url of urls)URL.revokeObjectURL(url)}
+  })().catch(e=>{ffmpegPromise=null;throw e});return ffmpegPromise}
+async function convertInBrowser(file){const engine=await getFFmpeg(),ext=(file.name.match(/\.[a-z0-9]{1,8}$/i)||['.mp3'])[0].toLowerCase();
+  const input='input'+ext,output='output.mp3',wave='peaks.pcm';
+  try{
+    await engine.writeFile(input,new Uint8Array(await file.arrayBuffer()));
+    const encoded=await engine.exec(['-v','error','-y','-i',input,'-map','0:a:0','-ar','48000','-ac','2','-c:a','libmp3lame','-b:a','160k','-reservoir','0','-write_xing','0','-id3v2_version','0','-write_id3v1','0','-map_metadata','-1','-threads','1','-f','mp3',output]);
+    if(encoded!==0)throw Error('Could not convert '+file.name+' to Hookline audio');
+    const audio=await engine.readFile(output);
+    if(!audio.length||audio.length%480)throw Error('Conversion produced an invalid audio frame size for '+file.name);
+    for(let i=0;i<audio.length;i+=480)if(audio[i]!==255||audio[i+1]!==251||audio[i+2]!==164)throw Error('Conversion produced unsupported MP3 frames for '+file.name);
+    const peakCode=await engine.exec(['-v','error','-y','-i',input,'-map','0:a:0','-ac','1','-ar','4000','-threads','1','-f','s16le',wave]);
+    if(peakCode!==0)throw Error('Could not analyze '+file.name);
+    const pcm=await engine.readFile(wave),view=new DataView(pcm.buffer,pcm.byteOffset,pcm.byteLength),samples=Math.floor(pcm.length/2),step=samples/400,values=[];let top=0;
+    for(let i=0;i<400;i++){const start=Math.floor(i*step),end=Math.max(start+1,Math.floor((i+1)*step));let max=0;
+      for(let j=start;j<Math.min(end,samples);j++)max=Math.max(max,Math.abs(view.getInt16(j*2,true)));
+      values.push(max);top=Math.max(top,max)}
+    const peaks=values.map(v=>Math.min(255,Math.floor(v*255/(top||1))).toString(16).padStart(2,'0')).join('');
+    return{audio:new Uint8Array(audio),peaks}
+  }finally{
+    const entries=await engine.listDir('/');
+    for(const name of [input,output,wave])if(entries.some(entry=>entry.name===name&&!entry.isDir))await engine.deleteFile(name)
+  }}
 
 /* ---- the mix: one long stream, so it keeps going with the screen locked ---- */
 const shuffled=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -133,16 +171,92 @@ function refreshAlbums(){const select=$('album'),previous=select.value||ls('albu
   for(const [album,count] of [...counts].filter(([name])=>name).sort(([a],[b])=>a.localeCompare(b)))add(album,`${album} (${count})`);
   const unfiled=counts.get('')||0;if(unfiled)add('__unfiled__',`Unsorted (${unfiled})`);
   if([...select.options].some(option=>option.value===previous))select.value=previous;
-  ls('album',select.value)}
-function list(force){const q=$('find').value.trim().toLowerCase(),selected=$('album').value,key=q+selected+JSON.stringify(tags)+songs.length;
+  const options=$('album-options');options.replaceChildren();
+  for(const [album] of [...counts].filter(([name])=>name).sort(([a],[b])=>a.localeCompare(b))){const option=document.createElement('option');option.value=album;options.append(option)}
+  if(select.value&&select.value!=='__unfiled__'&&!$('upload-album').value)$('upload-album').value=select.value;
+  ls('album',select.value);updateAlbumControls()}
+function updateAlbumControls(){const selected=$('album').value,active=!!selected&&selected!=='__unfiled__';$('album-rename').hidden=!active;$('album-delete').hidden=!active}
+function list(force){const q=$('find').value.trim().toLowerCase(),selected=$('album').value,key=q+selected+JSON.stringify(tags)+JSON.stringify(songs.map(s=>s.album));
   if(force||key!==drawn){drawn=key;const L=$('list');L.textContent='';
     for(const s of albumSongs()){if(q&&!s.name.toLowerCase().includes(q))continue;const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('small'),k=(tags[s.id]||[]).length;
       li.dataset.id=s.id;b.className='s';n.textContent=s.name;m.textContent=(s.album?s.album+' · ':'')+(k?k+(k===1?' clip':' clips'):'Random part');b.append(n,m);b.onclick=()=>{openSong(s);scrollTo({top:0})};
+      const move=document.createElement('button');move.textContent='Move';move.setAttribute('aria-label','Move '+s.name+' to another album');move.onclick=async()=>{const value=prompt('Album name for this song. Leave blank for Unsorted.',s.album||'');if(value===null)return;
+        const next=value.trim();if(next.length>200)return say('Album names must be 200 characters or fewer');
+        try{await api('songs/'+s.id,{method:'PATCH',body:JSON.stringify({album:next})});s.album=next;refreshAlbums();screen();prepareSoon();say(next?'Song moved to '+next:'Song moved to Unsorted')}
+        catch(e){say('Could not move song: '+e.message)}};
       const x=document.createElement('button');x.textContent='Remove';x.setAttribute('aria-label','Remove '+s.name);x.onclick=()=>{if(x.dataset.sure){api('songs/'+s.id,{method:'DELETE'}).then(()=>{if(cur===s&&mode==='song'){au.pause();mode='mix';cur=mix&&seg>=0?byId[mix.segs[seg].id]:null}songs=songs.filter(y=>y!==s);refreshAlbums();screen();prepareSoon();say('Song removed')}).catch(()=>say('Could not remove it'))}else{x.dataset.sure=1;x.textContent='Really remove?';setTimeout(()=>{delete x.dataset.sure;x.textContent='Remove'},4000)}};
-      li.append(b,x);L.append(li)}
+      li.append(b,move,x);L.append(li)}
     if(!L.children.length){const li=document.createElement('li');li.textContent=q?'No songs match your search.':'No songs in this album yet.';L.append(li)}}
   for(const li of $('list').children)li.className=cur&&li.dataset.id===cur.id?'cur':''}
 let tt;function say(m,undo){$('tmsg').textContent=m;$('undo').hidden=!undo;$('undo').onclick=()=>{undo();$('toast').hidden=true};$('toast').style.paddingRight=undo?'':'16px';$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?7000:3000)}
+
+function updateUploadQueue(){const groups=[...new Set(uploadQueue.map(item=>item.album||'Unsorted'))];
+  $('upload-status').textContent=uploading?'':uploadQueue.length?`${uploadQueue.length} song(s) queued for ${groups.slice(0,4).join(', ')}${groups.length>4?'…':''}`:'';
+  $('upload-start').disabled=uploading||!uploadQueue.length;$('upload-clear').hidden=uploading||!uploadQueue.length;
+  $('upload-files').disabled=uploading;$('upload-folders').disabled=uploading;$('upload-album').disabled=uploading}
+function enqueueFiles(files,folders){
+  if(uploading)return;
+  const items=[],bad=[],target=$('upload-album').value.trim();
+  for(const file of files){
+    const ext=(file.name.match(/\.[a-z0-9]{1,8}$/i)||[''])[0].toLowerCase();
+    if(!['.mp3','.m4a','.aac','.wav','.ogg','.opus','.flac'].includes(ext)||!file.size){bad.push(file.name);continue}
+    let album=target,identity;
+    if(folders){
+      const parts=(file.webkitRelativePath||file.name).split('/').filter(Boolean);
+      const relative=parts.length>1?parts.slice(1).join('/'):parts[0];
+      if(parts.length>1)album=parts[parts.length-2];
+      identity=relative.includes('/')?relative:album?album+'/'+file.name:file.name;
+    }else identity=album?album+'/'+file.name:file.name;
+    if(album.length>200){bad.push(file.name+' (album name too long)');continue}
+    items.push({file,album,identity});
+  }
+  if(!folders&&!target&&files.length){$('upload-status').textContent='Enter an album name for the selected songs.';$('upload-files').value='';return}
+  uploadQueue.push(...items);updateUploadQueue();
+  if(bad.length)$('upload-status').textContent=`Skipped ${bad.length} unsupported or empty file(s): ${bad.slice(0,3).join(', ')}`;
+  $('upload-files').value='';
+  $('upload-folders').value='';
+}
+async function uploadSelected(){if(uploading||!uploadQueue.length)return;uploading=true;const pending=uploadQueue;uploadQueue=[];updateUploadQueue();
+  let uploaded=0,skipped=0;const remaining=[],errors=[];
+  for(let i=0;i<pending.length;i++){const item=pending[i],id=songId(item.identity,item.file.size);
+    if(byId[id]){skipped++;continue}
+    $('upload-status').textContent=`Converting ${i+1}/${pending.length}: ${item.file.name} (first use downloads the converter)`;
+    try{
+      const result=await convertInBrowser(item.file);
+      $('upload-status').textContent=`Uploading ${i+1}/${pending.length}: ${item.file.name}`;
+      const signed=await api('upload-url/'+id,{method:'POST'});
+      const response=await fetch(signed.url,{method:'PUT',mode:'cors',credentials:'omit',headers:{'content-type':'audio/mpeg'},body:result.audio});
+      if(!response.ok)throw Error(`Storage upload failed (${response.status}): ${(await response.text()).slice(0,180)}`);
+      await api('songs/'+id,{method:'PUT',body:JSON.stringify({
+        name:item.file.name.replace(/\.[^.]+$/,'')||item.file.name,album:item.album,peaks:result.peaks,
+      })});
+      const song={id,name:item.file.name.replace(/\.[^.]+$/,'')||item.file.name,album:item.album,bytes:result.audio.length,peaks:result.peaks};
+      songs.push(song);byId[id]=song;uploaded++
+    }catch(error){remaining.push(item);errors.push(`${item.file.name}: ${error.message}`);
+      if(error.message==='login'){remaining.push(...pending.slice(i+1));break}}
+  }
+  uploadQueue=remaining;uploading=false;songs.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));
+  refreshAlbums();screen();if(uploaded)prepareSoon();updateUploadQueue();
+  $('upload-status').textContent=errors.length?`${uploaded} uploaded, ${skipped} already present, ${errors.length} failed; ${remaining.length} remain queued. ${errors[0]}`:`${uploaded} uploaded, ${skipped} already present.`}
+$('upload-files').onchange=e=>enqueueFiles([...e.target.files],false);
+$('upload-folders').onchange=e=>enqueueFiles([...e.target.files],true);
+$('upload-start').onclick=uploadSelected;
+$('upload-clear').onclick=()=>{uploadQueue=[];updateUploadQueue()};
+$('album-rename').onclick=async()=>{const from=$('album').value;if(!from||from==='__unfiled__')return;
+  const to=prompt('New album name',from);if(to===null)return;const next=to.trim();
+  if(!next||next.length>200)return say('Enter an album name of 1 to 200 characters');
+  try{await api('albums',{method:'PATCH',body:JSON.stringify({from,to:next})});
+    for(const song of songs)if(song.album===from)song.album=next;
+    if($('upload-album').value===from)$('upload-album').value=next;
+    refreshAlbums();$('album').value=next;ls('album',next);updateAlbumControls();screen();prepareSoon();say('Album renamed')}
+  catch(error){say('Could not rename album: '+error.message)}};
+$('album-delete').onclick=async()=>{const album=$('album').value;if(!album||album==='__unfiled__')return;
+  if(!confirm(`Delete album "${album}"? Its songs will stay in your library as Unsorted.`))return;
+  try{await api('albums?name='+encodeURIComponent(album),{method:'DELETE'});
+    for(const song of songs)if(song.album===album)song.album='';
+    if($('upload-album').value===album)$('upload-album').value='';
+    refreshAlbums();screen();prepareSoon();say('Album deleted; songs kept as Unsorted')}
+  catch(error){say('Could not delete album: '+error.message)}};
 
 /* ---- buttons ---- */
 $('play').onclick=()=>{if(mode==='mix'&&!mix)return newMix();if(au.paused){if(au.error){jump=lastT;au.src=au.src}retries=0;go()}else{want=false;au.pause()}};
@@ -151,7 +265,7 @@ $('shuffle').onclick=newMix;$('full').onclick=()=>openSong(cur,songTime());$('ba
 $('mstart').onclick=()=>{pend=rnd(au.currentTime);marks();draw()};
 $('mend').onclick=()=>{if(pend==null)return say('Mark the start first');const a=pend,b=au.currentTime;if(b-a<1)return say('The end must be at least 1 second after the start');pend=null;addClip(a,b)};
 $('find').oninput=()=>list();
-$('album').onchange=()=>{ls('album',$('album').value);list(true);prepareSoon()};
+$('album').onchange=()=>{ls('album',$('album').value);if($('album').value&&$('album').value!=='__unfiled__')$('upload-album').value=$('album').value;updateAlbumControls();list(true);prepareSoon()};
 const set=ls('set')||{};$('secs').value=set.secs||30;$('fade').checked=set.fade!==false;$('only').checked=!!set.only;
 for(const i of['secs','fade','only'])$(i).addEventListener('change',()=>{$('secs').value=Math.max(5,Math.min(300,+$('secs').value||30));ls('set',{secs:+$('secs').value,fade:$('fade').checked,only:$('only').checked});prepareSoon()});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT/.test(e.target.tagName)||$('login').open)return;
@@ -161,4 +275,4 @@ async function boot(){try{const v=await api('library');tags=v.tags;for(const[id,
     refreshAlbums();screen();flush();if(songs.length)prepare().catch(()=>{})}
   catch(e){if(e.message!=='login'){$('title').textContent='Could not load';$('what').textContent=e.message}}}
 draw();boot();
-}
+})();

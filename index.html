@@ -52,14 +52,26 @@ label.opt{display:flex;gap:8px;align-items:center;min-height:44px}label.opt inpu
 #list button{background:none;color:inherit;font-weight:500}
 #list .s{flex:1;justify-content:space-between;gap:12px;text-align:start;padding:10px 12px}#list .s span:first-child{overflow-wrap:anywhere}
 #list small{font-size:14px;color:var(--soft);flex:none}
+#upload-panel{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:10px}
+#upload-panel summary{list-style:none}
+#upload-panel summary::-webkit-details-marker{display:none}
+#upload-album{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:0 12px;flex:1 1 180px}
+#upload-status{color:var(--soft);margin:8px 0 0;min-height:1.5em}
 .note{color:var(--soft);font-size:15px;max-width:70ch}
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:6px 6px 6px 16px;display:flex;gap:12px;align-items:center;max-width:92vw}#toast button{background:transparent;color:inherit;text-decoration:underline}
 body.drop{outline:6px dashed var(--hot);outline-offset:-10px}
 </style>
 <section class="band"><div class="in">
-<div class="row"><select id="album" aria-label="Filter by album"><option value="">All albums</option></select><input id="find" type="search" placeholder="Find a song" aria-label="Find a song"></div>
+<div class="row"><select id="album" aria-label="Filter by album"><option value="">All albums</option></select><input id="find" type="search" placeholder="Find a song" aria-label="Find a song"><button id="album-rename" class="pick alt" hidden>Rename album</button><button id="album-delete" class="pick alt" hidden>Delete album</button></div>
 <div class="row gap"><label class="opt">Random part length <input id="secs" type="number" min="5" max="300" value="30"> seconds</label>
 <label class="opt"><input id="fade" type="checkbox" checked>Fade between clips</label><label class="opt"><input id="only" type="checkbox">Tagged songs only</label></div>
+<details id="upload-panel">
+<summary class="pick">Upload songs</summary>
+<p class="note">Choose an album for files, or choose folders to use each folder name as its album. Files convert in this browser; the first upload downloads about 31 MB and uses your device's CPU and memory. Keep this page open until the queue finishes.</p>
+<div class="row gap"><input id="upload-album" list="album-options" placeholder="Album for selected files" aria-label="Album for selected files"><datalist id="album-options"></datalist></div>
+<div class="row gap"><label class="pick">Choose songs<input id="upload-files" type="file" multiple accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><label class="pick alt">Choose folders<input id="upload-folders" type="file" multiple webkitdirectory directory accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><button id="upload-start" disabled>Upload selected</button><button id="upload-clear" class="pick alt" hidden>Clear queue</button></div>
+<p id="upload-status" role="status"></p>
+</details>
 <ul id="list"></ul>
 <p class="note" id="note">Tap a song to hear all of it and tag the parts you like. Choose an album, then reshuffle to make a mix from it.</p>
 <p><button id="out" class="pick alt">Log out</button></p>
