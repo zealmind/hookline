@@ -6,6 +6,7 @@ const fmt=s=>{s=Math.round((s||0)*10)/10;const m=Math.floor(s/60);return m+':'+(
 const parse=t=>{const p=String(t).trim().split(':').map(Number);return p.length<4&&p.every(n=>n>=0)?p.reduce((a,b)=>a*60+b,0):NaN};
 const rnd=n=>Math.round(n*10)/10,dur=s=>s.bytes/480*.024;
 const device=ls('device')||Array.from(crypto.getRandomValues(new Uint8Array(8)),b=>b.toString(16).padStart(2,'0')).join('');ls('device',device);
+function albumSongs(){const selected=$('album').value;return songs.filter(s=>!selected||(selected==='__unfiled__'?!s.album:s.album===selected))}
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 
 let songs=[],byId={},tags={},cur=null;      // cur: song on screen
@@ -31,7 +32,7 @@ $('out').onclick=async()=>{au.pause();await api('logout',{method:'POST'}).catch(
 const shuffled=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function pickClip(s){const c=tags[s.id]||[];if(c.length)return c[Math.floor(Math.random()*c.length)];
   const D=dur(s),len=Math.min(+$('secs').value||30,D),pad=Math.min(D*.1,(D-len)/2),start=pad+Math.random()*(D-2*pad-len);return{start,end:start+len}}
-function plan(){const pool=songs.filter(s=>!$('only').checked||tags[s.id]?.length),out=[];if(!pool.length)return out;
+function plan(){const pool=albumSongs().filter(s=>!$('only').checked||tags[s.id]?.length),out=[];if(!pool.length)return out;
   let total=0,last=null;while(total<3*3600&&out.length<2000){let r=shuffled(pool);if(r.length>1&&r[0]===last)r.push(r.shift());
     for(const s of r){const c=pickClip(s);out.push({id:s.id,start:c.start,end:c.end});total+=c.end-c.start;last=s;if(total>=3*3600)break}}
   return out}
@@ -42,7 +43,7 @@ function prepare(){const n=++stale;ready=null;const run=(making||Promise.resolve
     let t=0;for(const s of v.segs){s.at=t;t+=s.len}v.total=t;if(n===stale)ready=v});making=run;return run}
 let pt;const prepareSoon=()=>{ready=null;stale++;clearTimeout(pt);pt=setTimeout(()=>prepare().catch(()=>{}),600)};
 async function newMix(){want=true;if(!ready){say('Making a new mix');clearTimeout(pt);try{await prepare()}catch(e){return say(e.message==='login'?'Log in first':'Could not make a mix. Check your connection.')}}
-  if(!ready)return say(songs.length?'No tagged songs yet':'Upload some songs first');
+  if(!ready)return say(albumSongs().length?'No tagged songs yet':'No songs in this album');
   mix=ready;ready=null;slot=1-slot;resume=null;setRep(false);playMix(0);prepare().catch(()=>{})}
 async function playMix(at){if(!mix)return;const current=mix;mode='mix';pend=null;seg=-1;au.loop=true;jump=at||null;want=true;mediaPath=current.url;au.pause();au.removeAttribute('src');au.load();screen();
   try{const v=await api('media-ticket?path='+encodeURIComponent(current.url));if(mix!==current||mode!=='mix')return;au.src=v.url;go()}
@@ -53,7 +54,7 @@ function toSeg(i){if(!mix)return;const n=mix.segs.length;i=(i+n)%n;setRep(false)
 const skip=()=>mode==='mix'?mix?toSeg(seg+1):newMix():step(1);
 // Like most players: early in a clip goes back one, later restarts this one.
 const back=()=>{if(mode!=='mix')return step(-1);if(!mix)return newMix();au.currentTime-mix.segs[seg].at>3?toSeg(seg):toSeg(seg-1)};
-function step(d){if(cur)openSong(songs[(songs.indexOf(cur)+d+songs.length)%songs.length])}
+function step(d){const pool=albumSongs();if(!pool.length)return;const i=pool.indexOf(cur);openSong(pool[(Math.max(0,i)+d+pool.length)%pool.length])}
 function setRep(v){rep=v;$('rep').classList.toggle('on',v);$('rep').setAttribute('aria-pressed',v)}
 
 /* ---- one full song, for tagging ---- */
@@ -80,13 +81,13 @@ au.onerror=()=>{if(!au.getAttribute('src'))return;if(!want||retries>=20)return s
     catch(e){if(e.message!=='login')say('Playback stopped. Check your connection, then tap Play.')}},Math.min(15000,1000*2**retries++))};
 addEventListener('online',()=>{if(au.error&&want){retries=0;au.onerror()}});
 function show(){if(mode==='mix'){if(!mix||seg<0)return;cur=byId[mix.segs[seg].id]}screen()}
-function screen(){const s=cur;$('title').textContent=s?s.name:songs.length?songs.length+(songs.length===1?' song ready':' songs ready'):'No songs yet';
+function screen(){const s=cur,available=albumSongs();$('title').textContent=s?s.name:available.length?available.length+(available.length===1?' song ready':' songs ready'):'No songs yet';
   const own=mode==='mix'&&mix&&seg>=0&&(tags[s.id]||[]).some(c=>Math.abs(c.start-mix.segs[seg].start)<.05);
-  $('what').textContent=!s?songs.length?'Tap Play mix, lock your phone and go.':'Run the upload script on your laptop, then reload this page.':mode==='song'?'Full song, for tagging':(own?'Your clip':'Random part')+', '+(seg+1)+' of '+mix.segs.length;
+  $('what').textContent=!s?available.length?'Tap Play mix, lock your phone and go.':'Import songs from Storage, then reload this page.':mode==='song'?'Full song, for tagging':(own?'Your clip':'Random part')+', '+(seg+1)+' of '+mix.segs.length;
   $('len').textContent=s?fmt(dur(s)):'0:00.0';cv.setAttribute('aria-valuemax',s?Math.round(dur(s)):0);
   $('tagrow').hidden=mode!=='song';$('full').hidden=mode==='song'||!s;$('back').textContent=mix?'Back to mix':'Play mix';
   marks();clipRows();list();head();
-  if('mediaSession'in navigator&&s)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:mode==='mix'?own?'Your clip':'Random part':'Full song',album:'Hookline'})}
+  if('mediaSession'in navigator&&s)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:mode==='mix'?own?'Your clip':'Random part':'Full song',album:s.album||'Hookline'})}
 if('mediaSession'in navigator){const h={play:()=>go(),pause:()=>{want=false;au.pause()},nexttrack:skip,previoustrack:back};for(const k in h)try{navigator.mediaSession.setActionHandler(k,h[k])}catch{}}
 
 /* ---- tags ---- */
@@ -113,8 +114,8 @@ function draw(){const w=cv.clientWidth,h=cv.clientHeight,r=devicePixelRatio||1;i
   const g=cv.getContext('2d');g.setTransform(r,0,0,r,0,0);g.clearRect(0,0,w,h);const D=cur?dur(cur):0,x=t=>D?t/D*w:0,box=(a,b,c)=>{g.fillStyle=c;g.fillRect(x(a),0,Math.max(2,x(b)-x(a)),h)};
   if(cur){if(mode==='mix'&&mix&&seg>=0){const s=mix.segs[seg];box(s.start,s.start+s.len,'#ffffffd9')}else for(const c of tags[cur.id]||[])box(c.start,c.end,'#ffffffd9');if(sel)box(sel[0],sel[1],'#ffffff99')}
   const n=Math.floor(w/5),p=cur?.peaks,k=p?p.length/2:0;for(let i=0;i<n;i++){const v=k?parseInt(p.substr(Math.floor(i/n*k)*2,2),16)/255:.12+.5*Math.abs(Math.sin(i*.31)*Math.sin(i*.07+1)),bh=Math.max(3,v*h*.86);
-    g.fillStyle=cur?'#1f0f16':'#1f0f1640';g.fillRect(i*5,(h-bh)/2,3,bh)}
-  if(cur){if(pend!=null){g.fillStyle='#fff';g.fillRect(x(pend)-2,0,4,h)}g.fillStyle='#c4004f';g.fillRect(x(songTime())-1.5,0,3,h)}}
+    g.fillStyle=cur?'#293b30':'#293b3040';g.fillRect(i*5,(h-bh)/2,3,bh)}
+  if(cur){if(pend!=null){g.fillStyle='#fff';g.fillRect(x(pend)-2,0,4,h)}g.fillStyle='#617a67';g.fillRect(x(songTime())-1.5,0,3,h)}}
 const ro=new ResizeObserver(draw);ro.observe(cv);
 let down=null;const at=e=>{const b=cv.getBoundingClientRect();return Math.max(0,Math.min(1,(e.clientX-b.left)/b.width))*dur(cur)};
 cv.onpointerdown=e=>{if(!cur||mode!=='song')return;down={x:e.clientX,t:at(e)};cv.setPointerCapture(e.pointerId)};
@@ -125,12 +126,21 @@ cv.onkeydown=e=>{const k={ArrowLeft:-5,ArrowRight:5}[e.key];if(k&&mode==='song')
 
 /* ---- song list ---- */
 let drawn='';
-function list(force){const q=$('find').value.trim().toLowerCase(),key=q+JSON.stringify(tags)+songs.length;
+function refreshAlbums(){const select=$('album'),previous=select.value||ls('album')||'',counts=new Map();
+  for(const s of songs){const album=s.album||'';counts.set(album,(counts.get(album)||0)+1)}
+  select.replaceChildren();const add=(value,label)=>{const option=document.createElement('option');option.value=value;option.textContent=label;select.append(option)};
+  add('','All albums');
+  for(const [album,count] of [...counts].filter(([name])=>name).sort(([a],[b])=>a.localeCompare(b)))add(album,`${album} (${count})`);
+  const unfiled=counts.get('')||0;if(unfiled)add('__unfiled__',`Unsorted (${unfiled})`);
+  if([...select.options].some(option=>option.value===previous))select.value=previous;
+  ls('album',select.value)}
+function list(force){const q=$('find').value.trim().toLowerCase(),selected=$('album').value,key=q+selected+JSON.stringify(tags)+songs.length;
   if(force||key!==drawn){drawn=key;const L=$('list');L.textContent='';
-    for(const s of songs){if(q&&!s.name.toLowerCase().includes(q))continue;const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('small'),k=(tags[s.id]||[]).length;
-      li.dataset.id=s.id;b.className='s';n.textContent=s.name;m.textContent=k?k+(k===1?' clip':' clips'):'Random part';b.append(n,m);b.onclick=()=>{openSong(s);scrollTo({top:0})};
-      const x=document.createElement('button');x.textContent='Remove';x.setAttribute('aria-label','Remove '+s.name);x.onclick=()=>{if(x.dataset.sure){api('songs/'+s.id,{method:'DELETE'}).then(()=>{if(cur===s&&mode==='song'){au.pause();mode='mix';cur=mix&&seg>=0?byId[mix.segs[seg].id]:null}songs=songs.filter(y=>y!==s);screen();prepareSoon();say('Song removed')}).catch(()=>say('Could not remove it'))}else{x.dataset.sure=1;x.textContent='Really remove?';setTimeout(()=>{delete x.dataset.sure;x.textContent='Remove'},4000)}};
-      li.append(b,x);L.append(li)}}
+    for(const s of albumSongs()){if(q&&!s.name.toLowerCase().includes(q))continue;const li=document.createElement('li'),b=document.createElement('button'),n=document.createElement('span'),m=document.createElement('small'),k=(tags[s.id]||[]).length;
+      li.dataset.id=s.id;b.className='s';n.textContent=s.name;m.textContent=(s.album?s.album+' · ':'')+(k?k+(k===1?' clip':' clips'):'Random part');b.append(n,m);b.onclick=()=>{openSong(s);scrollTo({top:0})};
+      const x=document.createElement('button');x.textContent='Remove';x.setAttribute('aria-label','Remove '+s.name);x.onclick=()=>{if(x.dataset.sure){api('songs/'+s.id,{method:'DELETE'}).then(()=>{if(cur===s&&mode==='song'){au.pause();mode='mix';cur=mix&&seg>=0?byId[mix.segs[seg].id]:null}songs=songs.filter(y=>y!==s);refreshAlbums();screen();prepareSoon();say('Song removed')}).catch(()=>say('Could not remove it'))}else{x.dataset.sure=1;x.textContent='Really remove?';setTimeout(()=>{delete x.dataset.sure;x.textContent='Remove'},4000)}};
+      li.append(b,x);L.append(li)}
+    if(!L.children.length){const li=document.createElement('li');li.textContent=q?'No songs match your search.':'No songs in this album yet.';L.append(li)}}
   for(const li of $('list').children)li.className=cur&&li.dataset.id===cur.id?'cur':''}
 let tt;function say(m,undo){$('tmsg').textContent=m;$('undo').hidden=!undo;$('undo').onclick=()=>{undo();$('toast').hidden=true};$('toast').style.paddingRight=undo?'':'16px';$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,undo?7000:3000)}
 
@@ -141,13 +151,14 @@ $('shuffle').onclick=newMix;$('full').onclick=()=>openSong(cur,songTime());$('ba
 $('mstart').onclick=()=>{pend=rnd(au.currentTime);marks();draw()};
 $('mend').onclick=()=>{if(pend==null)return say('Mark the start first');const a=pend,b=au.currentTime;if(b-a<1)return say('The end must be at least 1 second after the start');pend=null;addClip(a,b)};
 $('find').oninput=()=>list();
+$('album').onchange=()=>{ls('album',$('album').value);list(true);prepareSoon()};
 const set=ls('set')||{};$('secs').value=set.secs||30;$('fade').checked=set.fade!==false;$('only').checked=!!set.only;
 for(const i of['secs','fade','only'])$(i).addEventListener('change',()=>{$('secs').value=Math.max(5,Math.min(300,+$('secs').value||30));ls('set',{secs:+$('secs').value,fade:$('fade').checked,only:$('only').checked});prepareSoon()});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT/.test(e.target.tagName)||$('login').open)return;
   if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();$('play').click()}else if(mode==='song'&&e.key==='[')$('mstart').click();else if(mode==='song'&&e.key===']')$('mend').click();else if(e.key.toLowerCase()==='n')skip()});
 async function boot(){try{const v=await api('library');tags=v.tags;for(const[id,c]of Object.entries(ls('wait')||{})){if(c.length)tags[id]=c;else delete tags[id]}
     songs=Object.entries(v.songs).map(([id,s])=>({id,...s})).sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true}));byId=Object.fromEntries(songs.map(s=>[s.id,s]));
-    screen();flush();if(songs.length)prepare().catch(()=>{})}
+    refreshAlbums();screen();flush();if(songs.length)prepare().catch(()=>{})}
   catch(e){if(e.message!=='login'){$('title').textContent='Could not load';$('what').textContent=e.message}}}
 draw();boot();
 }

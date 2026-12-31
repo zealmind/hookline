@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Hookline</title>
-<meta name="theme-color" content="#ff6b2c">
+<meta name="theme-color" content="#dce9df">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#1a1014);--ink:light-dark(#1f0f16,#fbeee8);--soft:light-dark(#6d5a61,#bda9a9);--line:light-dark(#e8dcdc,#3b2a30);--hit:light-dark(#ffe6d9,#40231d);--hot:#ff6b2c;--dark:#1f0f16}
+:root{color-scheme:light dark;--bg:light-dark(#fbfcfa,#171c18);--ink:light-dark(#29342d,#f0f4f0);--soft:light-dark(#64746a,#b5c0b7);--line:light-dark(#dce5dd,#354139);--hit:light-dark(#eaf1eb,#2d3930);--hot:#dce9df;--dark:#293b30}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Familjen Grotesk',system-ui,sans-serif;overflow-x:clip}
@@ -27,7 +27,7 @@ h1{font-size:clamp(28px,5vw,46px);line-height:1.05;margin:0 0 6px;overflow-wrap:
 .seg{display:flex}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0;margin-left:-2px}
 .gap{margin-top:12px}
 #clips{list-style:none;padding:0;margin:14px 0 0}
-#clips li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:2px solid #1f0f1633}
+#clips li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-top:2px solid var(--line)}
 #clips input{width:84px;background:#fff;color:var(--dark);border:0;padding:0 10px;font-variant-numeric:tabular-nums}
 .main button{flex:1;min-height:64px;font-size:18px}.main #play{flex:1.6}
 dialog{border:0;border-radius:14px;padding:24px;background:var(--bg);color:var(--ink);width:min(92vw,380px)}dialog::backdrop{background:var(--hot)}dialog h2{margin:0 0 12px;font-size:28px;line-height:1.1}dialog input,dialog button{width:100%;margin-top:10px}dialog input{padding:0 12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}dialog button{background:var(--ink);color:var(--bg)}
@@ -45,7 +45,7 @@ dialog{border:0;border-radius:14px;padding:24px;background:var(--bg);color:var(-
 <style>
 .pick{position:relative;background:var(--ink);color:var(--bg)}.pick.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
 .pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-#find,#secs{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:0 12px}#find{flex:1 1 180px}#secs{width:76px}
+#find,#album,#secs{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:0 12px}#find{flex:1 1 180px}#album{flex:0 1 240px}#secs{width:76px}
 label.opt{display:flex;gap:8px;align-items:center;min-height:44px}label.opt input[type=checkbox]{width:22px;min-height:22px;accent-color:var(--hot)}
 #list{list-style:none;padding:0;margin:12px 0}
 #list li{display:flex;border-top:1px solid var(--line)}#list li.cur{background:var(--hit)}
@@ -57,11 +57,11 @@ label.opt{display:flex;gap:8px;align-items:center;min-height:44px}label.opt inpu
 body.drop{outline:6px dashed var(--hot);outline-offset:-10px}
 </style>
 <section class="band"><div class="in">
-<div class="row"><input id="find" type="search" placeholder="Find a song" aria-label="Find a song"></div>
+<div class="row"><select id="album" aria-label="Filter by album"><option value="">All albums</option></select><input id="find" type="search" placeholder="Find a song" aria-label="Find a song"></div>
 <div class="row gap"><label class="opt">Random part length <input id="secs" type="number" min="5" max="300" value="30"> seconds</label>
 <label class="opt"><input id="fade" type="checkbox" checked>Fade between clips</label><label class="opt"><input id="only" type="checkbox">Tagged songs only</label></div>
 <ul id="list"></ul>
-<p class="note" id="note">Tap a song to hear all of it and tag the parts you like. Changes to tags and settings reach the mix when you reshuffle.</p>
+<p class="note" id="note">Tap a song to hear all of it and tag the parts you like. Choose an album, then reshuffle to make a mix from it.</p>
 <p><button id="out" class="pick alt">Log out</button></p>
 </div></section>
 <div id="toast" hidden><span id="tmsg"></span><button id="undo">Undo</button></div>
