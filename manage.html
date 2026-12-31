@@ -35,6 +35,15 @@ input[type=search]{flex:1 1 180px}
 dialog{border:0;border-radius:14px;padding:24px;background:var(--bg);color:var(--ink);width:min(92vw,380px)}
 dialog::backdrop{background:var(--hot)}dialog h2{margin:0 0 12px}
 dialog input,dialog button{width:100%;margin-top:10px}
+#tag-editor{width:min(94vw,760px);max-height:90vh;overflow:auto}
+#tag-editor .tag-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+#tag-editor .tag-heading button,#tag-editor .row button{width:auto;margin-top:0}
+#tag-audio{display:block;width:100%;margin:16px 0}
+#tag-clips{list-style:none;margin:12px 0;padding:0}
+#tag-clips li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+#tag-clips input{width:92px;margin:0;font-variant-numeric:tabular-nums}
+#tag-clips button{width:auto;margin-top:0}
+#tag-status{min-height:1.5em;color:var(--soft)}
 #toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;max-width:92vw}
 @media(max-width:720px){#song-list>li{grid-template-columns:1fr 1fr}.song-title{grid-column:1/-1}.row>*{max-width:100%}}
 </style></head><body>
@@ -59,6 +68,7 @@ dialog input,dialog button{width:100%;margin-top:10px}
 
 <section class="card" aria-labelledby="songs-heading">
 <h2 id="songs-heading">Songs</h2>
+<p class="note">Edit a song's clip tags here. They determine the parts used in mixes.</p>
 <div class="row"><input id="song-search" type="search" placeholder="Find a song" aria-label="Find a song"><select id="song-filter" aria-label="Filter songs by album"><option value="">All albums</option></select></div>
 <ul id="song-list"></ul>
 </section>
@@ -73,5 +83,13 @@ dialog input,dialog button{width:100%;margin-top:10px}
 <p><button id="logout" class="alt">Log out</button></p>
 </div></main>
 <div id="toast" hidden></div>
+<dialog id="tag-editor" aria-labelledby="tag-title">
+<div class="tag-heading"><div><h2 id="tag-title">Edit clip tags</h2><p id="tag-album" class="note"></p></div><button id="tag-close" class="alt" type="button">Done</button></div>
+<audio id="tag-audio" controls preload="metadata"></audio>
+<div class="row"><span>Position: <strong id="tag-time">0:00.0</strong></span><button id="tag-start" type="button" disabled>Mark start</button><button id="tag-end" type="button" disabled>Mark end</button></div>
+<p class="note">Play the song and mark the start and end, or edit a clip's times below. Clips must be at least one second long.</p>
+<p id="tag-status" role="status"></p>
+<ul id="tag-clips"></ul>
+</dialog>
 <dialog id="login"><form id="login-form"><h2>Log in to Hookline</h2><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button>Log in</button><p id="login-error" role="alert"></p></form></dialog>
 <script src="upload.js"></script><script src="manage.js"></script></body></html>
