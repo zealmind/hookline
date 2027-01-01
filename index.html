@@ -36,8 +36,8 @@ details{text-align:start}summary{cursor:pointer;min-height:44px;display:flex;ali
 .opts{background:var(--panel);border-radius:16px;padding:8px 18px 14px}
 .opts label{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:12px}
 .opts input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink)}
-#secs{width:76px;min-height:40px;border:1px solid var(--soft);border-radius:8px;background:transparent;padding:0 10px}
-.opts p{margin:4px 0;color:var(--soft);font-size:14px}#out{min-height:44px;padding:0;text-decoration:underline}
+#secs{width:68px;min-height:40px;border:1px solid var(--soft);border-radius:8px;background:transparent;padding:0 10px}
+.opts label:has(:disabled){opacity:.45}.opts span{white-space:nowrap;flex:none}#out{min-height:44px;padding:0;text-decoration:underline}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px}
 dialog{border:0;border-radius:16px;padding:24px;background:var(--panel);color:var(--ink);width:min(92vw,360px)}dialog::backdrop{background:var(--bg)}
 dialog h2{margin:0 0 12px;line-height:1.1}dialog input,dialog button{width:100%;min-height:48px;margin-top:8px;border-radius:10px}
@@ -59,14 +59,13 @@ dialog input{border:1px solid var(--soft);background:transparent;padding:0 12px}
 <div class="more"><button id="shuffle">Reshuffle</button><button id="rep" aria-pressed="false">Repeat clip</button></div>
 </main>
 <details><summary>Mix options</summary><div class="opts">
+<label>Play full songs<input id="full" type="checkbox"></label>
 <label>Only play tagged clips<input id="only" type="checkbox"></label>
-<label>Fade between clips<input id="fade" type="checkbox" checked></label>
-<label>Seconds to play from untagged songs<input id="secs" type="number" inputmode="numeric" min="5" max="300" value="30"></label>
-<p>Changes apply to the next mix. Tap Reshuffle to use them now.</p>
+<label>Untagged songs random clip length<span><input id="secs" type="number" inputmode="numeric" min="5" max="300" value="30"> sec</span></label>
 <button id="out">Log out</button>
 </div></details>
 </div>
 <div id="toast" role="status" hidden></div>
 <dialog id="login"><form id="lf"><h2>Log in to Hookline</h2><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button>Log in</button><p id="lerr" role="alert"></p></form></dialog>
 <audio id="au" preload="auto"></audio>
-<script src="app.js?v=2"></script></body></html>
+<script src="app.js?v=3"></script></body></html>

@@ -28,7 +28,8 @@ let tt;function say(m){$('toast').textContent=m;$('toast').hidden=false;clearTim
 /* ---- what to play from: all songs or one playlist ---- */
 function chosen(){const id=$('collection').value;if(!id)return songs;
   const ids=new Set(playlistSongs.filter(p=>p.playlist_id===id).map(p=>p.song_id));return songs.filter(s=>ids.has(s.id))}
-const pool=()=>chosen().filter(s=>!$('only').checked||tags[s.id]?.length);
+const full=()=>$('full').checked;
+const pool=()=>chosen().filter(s=>full()||!$('only').checked||tags[s.id]?.length);
 function fillPicker(){const pick=$('collection'),old=ls('playlist')||'';pick.replaceChildren(new Option('All songs',''),...playlists.map(p=>new Option(p.name,p.id)));
   pick.value=playlists.some(p=>p.id===old)?old:'';ls('playlist',pick.value)}
 $('collection').onchange=()=>{ls('playlist',$('collection').value);
@@ -37,23 +38,28 @@ function stop(){asked++;want=false;mix=null;seg=-1;jump=null;setRep(false);au.pa
 
 /* ---- the mix: one long stream, so it keeps going with the screen locked ---- */
 const shuffled=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
-function pickClip(s){const c=tags[s.id]||[];if(c.length)return c[Math.floor(Math.random()*c.length)];
+function pickClip(s){if(full())return{start:0,end:dur(s)};const c=tags[s.id]||[];if(c.length)return c[Math.floor(Math.random()*c.length)];
   const D=dur(s),len=Math.min(+$('secs').value||30,D),pad=Math.min(D*.1,(D-len)/2),start=pad+Math.random()*(D-2*pad-len);return{start,end:start+len}}
-function plan(){const from=pool(),out=[];if(!from.length)return out;
-  let total=0,last=null;while(total<3*3600&&out.length<2000){let r=shuffled(from);if(r.length>1&&r[0]===last)r.push(r.shift());
+// keep: the song playing now and its position. It becomes the first part of the next mix.
+function carryOn(keep){const s=keep&&pool().find(s=>s.id===keep.id);if(!s)return null;const D=dur(s),start=Math.min(keep.now,D);let end=D;
+  if(!full()){const own=tags[s.id]||[];if(own.length){const clip=own.find(c=>start>=c.start&&start<c.end);if(!clip)return null;end=clip.end}else end=Math.min(D,start+(+$('secs').value||30))}
+  return end-start<3?null:{id:s.id,start,end}}
+function plan(keep){const from=pool(),out=[];if(!from.length)return out;
+  let total=0,last=null;const first=carryOn(keep);if(first){out.push(first);total=first.end-first.start;last=byId[first.id]}
+  while(total<3*3600&&out.length<2000){let r=shuffled(from);if(r.length>1&&r[0]===last)r.push(r.shift());
     for(const s of r){const c=pickClip(s);out.push({id:s.id,start:c.start,end:c.end});total+=c.end-c.start;last=s;if(total>=3*3600)break}}
   return out}
 // Always keep the next mix prepared, so Play and Reshuffle start at once.
 let stale=0,pt;
-function prepare(){const n=++stale;ready=null;const run=(making||Promise.resolve()).catch(()=>{}).then(async()=>{if(n!==stale)return;
-    const clips=plan();if(!clips.length)return;const v=await api('mix/'+device+'-'+slot,{method:'PUT',body:JSON.stringify({clips,fade:$('fade').checked})});
-    let t=0;for(const s of v.segs){s.at=t;t+=s.len}if(n===stale)ready=v});making=run;return run}
+function prepare(keep){const n=++stale;ready=null;const run=(making||Promise.resolve()).catch(()=>{}).then(async()=>{if(n!==stale)return;
+    const clips=plan(keep),whole=full();if(!clips.length)return;const v=await api('mix/'+device+'-'+slot,{method:'PUT',body:JSON.stringify({clips,fade:true})});
+    let t=0;for(const s of v.segs){s.at=t;t+=s.len}v.full=whole;if(n===stale)ready=v});making=run;return run}
 const prepareSoon=()=>{ready=null;stale++;clearTimeout(pt);pt=setTimeout(()=>prepare().catch(()=>{}),600)};
-async function newMix(){const mine=++asked;want=true;
+async function newMix(keep){const mine=++asked;want=true;
   // If the choice changes while a mix is being made, make it again from the new choice.
   while(!ready){if(!pool().length)return say(chosen().length?'No tagged clips here yet':'No songs here yet');
     clearTimeout(pt);$('what').textContent='Making your mix';const turn=stale+1;
-    try{await prepare()}catch(e){if(mine===asked){screen();if(e.message!=='login')say('Could not make a mix. Check your connection.')}return}
+    try{await prepare(keep)}catch(e){if(mine===asked){screen();if(e.message!=='login')say('Could not make a mix. Check your connection.')}return}
     if(mine!==asked)return;
     if(!ready&&turn===stale){screen();return say('Could not make a mix')}}
   mix=ready;ready=null;slot=1-slot;setRep(false);playMix();prepare().catch(()=>{})}
@@ -87,9 +93,9 @@ addEventListener('online',()=>{if(au.error&&want){retries=0;au.onerror()}});
 
 /* ---- screen ---- */
 function screen(){const s=mix&&seg>=0?byId[mix.segs[seg].id]:null,n=pool().length;
-  if(s){const c=mix.segs[seg],own=(tags[s.id]||[]).some(t=>Math.abs(t.start-c.start)<.05);
-    $('title').textContent=s.name;$('what').textContent=own?'Your clip':'Random part';
-    if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:own?'Your clip':'Random part',album:$('collection').selectedOptions[0]?.text||'Hookline'})}
+  if(s){const kind=mix.full?'Full song':(tags[s.id]||[]).length?'Your clip':'Random part';
+    $('title').textContent=s.name;$('what').textContent=kind;
+    if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:kind,album:$('collection').selectedOptions[0]?.text||'Hookline'})}
   else if(loaded){$('title').textContent=n?'Ready to play':chosen().length?'No tagged clips here':'No songs here yet';
     $('what').textContent=n?n+(n===1?' song':' songs'):chosen().length?'Turn off "Only play tagged clips" in Mix options.':'Add some in the Library.'}
   for(const i of['play','shuffle'])$(i).disabled=!n&&!mix;
@@ -100,10 +106,13 @@ function progress(){const c=mix&&seg>=0?mix.segs[seg]:null,t=c?Math.max(0,Math.m
 
 /* ---- buttons ---- */
 $('play').onclick=()=>{if(!mix)return newMix();if(au.paused){retries=0;if(au.error){want=true;au.onerror()}else go()}else{want=false;au.pause()}};
-$('next').onclick=skip;$('prev').onclick=back;$('rep').onclick=()=>setRep(!rep);$('shuffle').onclick=newMix;
+$('next').onclick=skip;$('prev').onclick=back;$('rep').onclick=()=>setRep(!rep);$('shuffle').onclick=()=>newMix();
 if('mediaSession'in navigator){const h={play:()=>$('play').click(),pause:()=>{want=false;au.pause()},nexttrack:skip,previoustrack:back};for(const k in h)try{navigator.mediaSession.setActionHandler(k,h[k])}catch{}}
-const set=ls('set')||{};$('secs').value=set.secs||30;$('fade').checked=set.fade!==false;$('only').checked=!!set.only;
-for(const i of['secs','fade','only'])$(i).addEventListener('change',()=>{$('secs').value=Math.max(5,Math.min(300,+$('secs').value||30));ls('set',{secs:+$('secs').value,fade:$('fade').checked,only:$('only').checked});screen();prepareSoon()});
+const set=ls('set')||{};$('secs').value=set.secs||30;$('only').checked=!!set.only;$('full').checked=!!set.full;
+const clipOptions=()=>{for(const i of['only','secs'])$(i).disabled=full()};clipOptions();
+// Options apply at once: the song playing now carries on in a new mix.
+for(const i of['secs','only','full'])$(i).addEventListener('change',()=>{$('secs').value=Math.max(5,Math.min(300,+$('secs').value||30));ls('set',{secs:+$('secs').value,only:$('only').checked,full:full()});clipOptions();
+  if(mix&&seg>=0&&!au.paused&&pool().length){ready=null;stale++;const c=mix.segs[seg];newMix({id:c.id,now:Math.max(0,c.start+au.currentTime-c.at-(c.lead||0))})}else{stop();prepareSoon()}});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|SUMMARY|^A$/.test(e.target.tagName)||$('login').open)return;
   if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key.toLowerCase()==='n'&&mix)skip()});
 async function boot(){try{const v=await api('library');tags=v.tags||{};playlists=v.playlists||[];playlistSongs=v.playlistSongs||[];
