@@ -111,7 +111,7 @@ function progress(){const c=mix&&seg>=0?mix.segs[seg]:null,t=c?Math.max(0,Math.m
 $('play').onclick=()=>{if(!mix)return newMix();if(au.paused){retries=0;if(au.error){want=true;au.onerror()}else go()}else{want=false;au.pause()}};
 $('next').onclick=skip;$('prev').onclick=back;$('back15').onclick=()=>jump15(-15);$('fwd15').onclick=()=>jump15(15);$('rep').onclick=()=>setRep(!rep);$('shuffle').onclick=()=>newMix();
 if('mediaSession'in navigator){const h={play:()=>$('play').click(),pause:()=>{want=false;au.pause()},nexttrack:skip,previoustrack:back};for(const k in h)try{navigator.mediaSession.setActionHandler(k,h[k])}catch{}}
-const set=ls('set')||{};$('secs').value=set.secs||30;$('only').checked=!!set.only;$('full').checked=!!set.full;
+const set=ls('set')||{};$('secs').value=set.secs||30;$('only').checked=set.only!==false;$('full').checked=!!set.full;
 const clipOptions=()=>{for(const i of['only','secs'])$(i).disabled=full()};clipOptions();
 // Options apply at once: the song playing now carries on in a new mix.
 for(const i of['secs','only','full'])$(i).addEventListener('change',()=>{$('secs').value=Math.max(5,Math.min(300,+$('secs').value||30));ls('set',{secs:+$('secs').value,only:$('only').checked,full:full()});clipOptions();
