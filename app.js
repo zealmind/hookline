@@ -10,19 +10,19 @@ let mix=null,ready=null,making=null,slot=0,seg=-1,rep=false,asked=0,loaded=false
 let want=false,retries=0,jump=null,mediaPath='',lastT=0;
 try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch{}
 
-async function api(path,opt={}){const headers=new Headers(opt.headers||{}),token=ls('session');
-  if(opt.body)headers.set('content-type','application/json');
-  if(path!=='login'&&token)headers.set('authorization','Bearer '+token);
+/* ---- private link: the part after # in the address. It can only play music. ---- */
+const linkKey=()=>/^#([0-9a-f]{48})$/.exec(location.hash)?.[1]||'';
+if(linkKey())ls('link',linkKey());else if(ls('link'))history.replaceState(null,'','#'+ls('link')); // so a bookmark or home screen icon keeps working
+addEventListener('hashchange',()=>{if(linkKey()&&linkKey()!==ls('link'))location.reload()});
+async function api(path,opt={}){const headers=new Headers(opt.headers||{}),key=linkKey()||ls('link');
+  if(!key){lock('Private player','Open the link you were sent to start listening.');throw Error('link')}
+  if(opt.body)headers.set('content-type','application/json');headers.set('authorization','Bearer '+key);
   const r=await fetch(API+'/api/'+path,{...opt,headers,credentials:'omit'});
   const v=await r.json().catch(()=>({}));
-  if(r.status===401&&path!=='login'){localStorage.removeItem('wm.session');askLogin();throw Error('login')}
+  if(r.status===401){lock('This link no longer works','Ask for a new link to keep listening.');throw Error('link')}
   if(!r.ok)throw Error(v.error||'Something went wrong');
-  if(path==='login'&&typeof v.token==='string')ls('session',v.token);
   return v}
-function askLogin(){if(!$('login').open)$('login').showModal()}
-$('login').oncancel=e=>e.preventDefault();
-$('lf').onsubmit=async e=>{e.preventDefault();$('lerr').textContent='';try{await api('login',{method:'POST',body:JSON.stringify({password:$('pw').value})});$('pw').value='';$('login').close();boot()}catch(x){$('lerr').textContent=x.message}};
-$('out').onclick=async()=>{au.pause();await api('logout',{method:'POST'}).catch(()=>{});localStorage.removeItem('wm.session');location.reload()};
+function lock(title,text){stop();document.body.classList.add('locked');$('title').textContent=title;$('what').textContent=text}
 let tt;function say(m){$('toast').textContent=m;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)}
 
 /* ---- what to play from: all songs or one playlist ---- */
@@ -59,13 +59,13 @@ async function newMix(keep){const mine=++asked;want=true;
   // If the choice changes while a mix is being made, make it again from the new choice.
   while(!ready){if(!pool().length)return say(chosen().length?'No tagged clips here yet':'No songs here yet');
     clearTimeout(pt);$('what').textContent='Making your mix';const turn=stale+1;
-    try{await prepare(keep)}catch(e){if(mine===asked){screen();if(e.message!=='login')say('Could not make a mix. Check your connection.')}return}
+    try{await prepare(keep)}catch(e){if(mine===asked){screen();if(e.message!=='link')say('Could not make a mix. Check your connection.')}return}
     if(mine!==asked)return;
     if(!ready&&turn===stale){screen();return say('Could not make a mix')}}
   mix=ready;ready=null;slot=1-slot;setRep(false);playMix();prepare().catch(()=>{})}
 async function playMix(){const current=mix;seg=-1;au.loop=true;jump=null;want=true;mediaPath=current.url;au.pause();au.removeAttribute('src');au.load();$('what').textContent='Starting';
   try{const v=await api('media-ticket?path='+encodeURIComponent(current.url));if(mix!==current)return;au.src=v.url;seg=0;screen();if(want)go()}
-  catch(e){if(mix!==current)return;stop();if(e.message!=='login')say('Could not start playback. Check your connection.')}}
+  catch(e){if(mix!==current)return;stop();if(e.message!=='link')say('Could not start playback. Check your connection.')}}
 function go(){want=true;au.play().catch(e=>{if(e.name==='NotAllowedError')say('Tap Play to start')})}
 const segAt=t=>{let a=0,b=mix.segs.length-1;while(a<b){const m=(a+b+1)>>1;mix.segs[m].at<=t+.01?a=m:b=m-1}return a};
 function toSeg(i){const n=mix.segs.length;i=(i+n)%n;setRep(false);seg=i;au.currentTime=mix.segs[i].at+.02;screen();if(au.paused)go()}
@@ -88,7 +88,7 @@ function playState(){document.body.classList.toggle('playing',!au.paused);$('pla
 au.onerror=()=>{if(!au.getAttribute('src'))return;if(!want||retries>=20)return say('Playback stopped. Check your connection, then tap Play.');
   const t=lastT,src=au.src,path=mediaPath;setTimeout(async()=>{if(au.src!==src||mediaPath!==path)return;jump=t;
     try{const v=await api('media-ticket?path='+encodeURIComponent(path));if(au.src!==src||mediaPath!==path)return;au.src=v.url;go()}
-    catch(e){if(e.message!=='login')say('Playback stopped. Check your connection, then tap Play.')}},Math.min(15000,1000*2**retries++))};
+    catch(e){if(e.message!=='link')say('Playback stopped. Check your connection, then tap Play.')}},Math.min(15000,1000*2**retries++))};
 addEventListener('online',()=>{if(au.error&&want){retries=0;au.onerror()}});
 
 /* ---- screen ---- */
@@ -96,8 +96,8 @@ function screen(){const s=mix&&seg>=0?byId[mix.segs[seg].id]:null,n=pool().lengt
   if(s){const kind=mix.full?'Full song':(tags[s.id]||[]).length?'Your clip':'Random part';
     $('title').textContent=s.name;$('what').textContent=kind;
     if('mediaSession'in navigator)navigator.mediaSession.metadata=new MediaMetadata({title:s.name,artist:kind,album:$('collection').selectedOptions[0]?.text||'Hookline'})}
-  else if(loaded){$('title').textContent=n?'Ready to play':chosen().length?'No tagged clips here':'No songs here yet';
-    $('what').textContent=n?n+(n===1?' song':' songs'):chosen().length?'Turn off "Only play tagged clips" in Mix options.':'Add some in the Library.'}
+  else if(loaded&&!document.body.classList.contains('locked')){$('title').textContent=n?'Ready to play':chosen().length?'No tagged clips here':'No songs here yet';
+    $('what').textContent=n?n+(n===1?' song':' songs'):chosen().length?'Turn off "Only play tagged clips" in Mix options.':'Songs will show up here once they are added.'}
   for(const i of['play','shuffle'])$(i).disabled=!n&&!mix;
   for(const i of['prev','next','rep'])$(i).disabled=!mix;
   progress()}
@@ -113,12 +113,12 @@ const clipOptions=()=>{for(const i of['only','secs'])$(i).disabled=full()};clipO
 // Options apply at once: the song playing now carries on in a new mix.
 for(const i of['secs','only','full'])$(i).addEventListener('change',()=>{$('secs').value=Math.max(5,Math.min(300,+$('secs').value||30));ls('set',{secs:+$('secs').value,only:$('only').checked,full:full()});clipOptions();
   if(mix&&seg>=0&&!au.paused&&pool().length){ready=null;stale++;const c=mix.segs[seg];newMix({id:c.id,now:Math.max(0,c.start+au.currentTime-c.at-(c.lead||0))})}else{stop();prepareSoon()}});
-addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|SUMMARY|^A$/.test(e.target.tagName)||$('login').open)return;
+addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|SUMMARY|^A$/.test(e.target.tagName))return;
   if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key.toLowerCase()==='n'&&mix)skip()});
-async function boot(){try{const v=await api('library');tags=v.tags||{};playlists=v.playlists||[];playlistSongs=v.playlistSongs||[];
+async function boot(){try{const v=await api('library');document.body.classList.remove('locked');tags=v.tags||{};playlists=v.playlists||[];playlistSongs=v.playlistSongs||[];
     songs=Object.entries(v.songs||{}).map(([id,s])=>({id,...s}));byId=Object.fromEntries(songs.map(s=>[s.id,s]));
     loaded=true;fillPicker();screen();if(pool().length)prepare().catch(()=>{})}
-  catch(e){if(e.message!=='login'){$('title').textContent='Could not load';$('what').textContent=e.message}}}
+  catch(e){if(e.message!=='link'){$('title').textContent='Could not load';$('what').textContent=e.message}}}
 screen();boot();
 addEventListener('pageshow',e=>{if(e.persisted)boot()});
 })();

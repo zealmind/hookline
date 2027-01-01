@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Hookline</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dce9df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#18211b" media="(prefers-color-scheme: dark)">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -15,7 +16,7 @@ button,input,select{font:inherit;color:inherit}button{cursor:pointer;border:0;ba
 button:disabled{opacity:.35;cursor:default}
 :focus-visible{outline:3px solid currentColor;outline-offset:3px}
 header{display:flex;justify-content:space-between;align-items:center;font-weight:700}
-header a{color:inherit;min-height:44px;display:flex;align-items:center;font-weight:500}
+header{min-height:44px}.locked .from,.locked #bar,.locked .time,.locked .main,.locked .more,.locked details{display:none}
 main{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding:24px 0}
 .from{align-self:center;max-width:100%;color:var(--soft);font-size:15px}
 #collection{display:block;max-width:100%;min-height:48px;margin-top:4px;padding:0 16px;border:0;border-radius:24px;background:var(--panel);color:var(--ink);font-size:17px;font-weight:700;text-overflow:ellipsis}
@@ -37,14 +38,11 @@ details{text-align:start}summary{cursor:pointer;min-height:44px;display:flex;ali
 .opts label{display:flex;justify-content:space-between;align-items:center;min-height:48px;gap:12px}
 .opts input[type=checkbox]{width:24px;height:24px;accent-color:var(--ink)}
 #secs{width:68px;min-height:40px;border:1px solid var(--soft);border-radius:8px;background:transparent;padding:0 10px}
-.opts label:has(:disabled){opacity:.45}.opts span{white-space:nowrap;flex:none}#out{min-height:44px;padding:0;text-decoration:underline}
+.opts label:has(:disabled){opacity:.45}.opts span{white-space:nowrap;flex:none}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:90vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px}
-dialog{border:0;border-radius:16px;padding:24px;background:var(--panel);color:var(--ink);width:min(92vw,360px)}dialog::backdrop{background:var(--bg)}
-dialog h2{margin:0 0 12px;line-height:1.1}dialog input,dialog button{width:100%;min-height:48px;margin-top:8px;border-radius:10px}
-dialog input{border:1px solid var(--soft);background:transparent;padding:0 12px}dialog button{background:var(--ink);color:var(--bg);font-weight:700}
 </style></head><body>
 <div class="app">
-<header><span>Hookline</span><a href="manage.html">Library</a></header>
+<header><span>Hookline</span></header>
 <main>
 <label class="from">Playing from<select id="collection"><option value="">All songs</option></select></label>
 <h1 id="title">Loading</h1>
@@ -62,10 +60,8 @@ dialog input{border:1px solid var(--soft);background:transparent;padding:0 12px}
 <label>Play full songs<input id="full" type="checkbox"></label>
 <label>Only play tagged clips<input id="only" type="checkbox"></label>
 <label>Untagged songs random clip length<span><input id="secs" type="number" inputmode="numeric" min="5" max="300" value="30"> sec</span></label>
-<button id="out">Log out</button>
 </div></details>
 </div>
 <div id="toast" role="status" hidden></div>
-<dialog id="login"><form id="lf"><h2>Log in to Hookline</h2><label for="pw">Password</label><input id="pw" type="password" autocomplete="current-password" required><button>Log in</button><p id="lerr" role="alert"></p></form></dialog>
 <audio id="au" preload="auto"></audio>
-<script src="app.js?v=3"></script></body></html>
+<script src="app.js?v=4"></script></body></html>

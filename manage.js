@@ -20,7 +20,7 @@ async function load(){const value=await api('library');
   songs=Object.entries(value.songs||{}).map(([id,song])=>({id,...song})).sort(byName);byId=Object.fromEntries(songs.map(song=>[song.id,song]));
   albums=(value.albums||[]).sort(byName);playlists=(value.playlists||[]).sort(byName);playlistSongs=value.playlistSongs||[];tags=value.tags||{};
   for(const [id,clips] of Object.entries(waiting()))if(Array.isArray(clips))tags[id]=clips;
-  loaded=true;render();syncClips()}
+  loaded=true;render();syncClips();if(route().kind==='sharing')await loadLinks()}
 // Make a change, then show the library as the server now has it.
 async function change(work,done){try{await work()}catch(error){render();if(error.message!=='login')toast(error.message);return false}
   if(done)toast(done);
@@ -31,7 +31,7 @@ $('login-form').onsubmit=async event=>{event.preventDefault();$('login-error').t
   try{await send('login','POST',{password:$('password').value});$('password').value='';$('login').close()}
   catch(error){$('login-error').textContent=error.message;return}
   start();if(openId&&!audio.hasAttribute('src'))loadAudio(openId)};
-$('logout').onclick=async()=>{await send('logout','POST').catch(()=>{});localStorage.removeItem('wm.session');location.href='index.html'};
+$('logout').onclick=async()=>{await send('logout','POST').catch(()=>{});localStorage.removeItem('wm.session');location.reload()};
 
 /* ---- messages and questions ---- */
 let toastTimer;
@@ -54,15 +54,15 @@ async function newPlaylist(){const name=await ask({title:'New playlist',yes:'Cre
 
 /* ---- pages: #songs, #playlists, #albums, #playlist/id, #album/name ---- */
 function route(){const [kind,...rest]=location.hash.slice(1).split('/');let key='';try{key=decodeURIComponent(rest.join('/'))}catch{}
-  return{kind:['songs','playlists','albums','playlist','album'].includes(kind)?kind:'songs',key}}
+  return{kind:['songs','playlists','albums','sharing','playlist','album'].includes(kind)?kind:'songs',key}}
 function render(){const {kind,key}=route(),tab=kind==='playlist'?'playlists':kind==='album'?'albums':kind;
   for(const link of document.querySelectorAll('nav a'))link.hash==='#'+tab?link.setAttribute('aria-current','page'):link.removeAttribute('aria-current');
-  $('p-songs').hidden=kind!=='songs';$('p-groups').hidden=kind!=='playlists'&&kind!=='albums';$('p-detail').hidden=kind!=='playlist'&&kind!=='album';
+  $('p-songs').hidden=kind!=='songs';$('p-groups').hidden=kind!=='playlists'&&kind!=='albums';$('p-detail').hidden=kind!=='playlist'&&kind!=='album';$('p-sharing').hidden=kind!=='sharing';
   $('album-names').replaceChildren(...albums.map(album=>el('option',{value:album.name})));
   renderFilter();
-  if(kind==='songs')renderSongs();else if(kind==='playlist'||kind==='album')renderDetail(kind,key);else renderGroups(kind);
+  if(kind==='songs')renderSongs();else if(kind==='playlist'||kind==='album')renderDetail(kind,key);else if(kind==='sharing')renderLinks();else renderGroups(kind);
   if(openId)byId[openId]?renderSongPanel():$('song').close()}
-addEventListener('hashchange',()=>{render();scrollTo(0,0)});
+addEventListener('hashchange',()=>{render();scrollTo(0,0);if(route().kind==='sharing')loadLinks()});
 const inPlaylist=id=>playlistSongs.filter(item=>item.playlist_id===id).map(item=>byId[item.song_id]).filter(Boolean).sort(byName);
 const inAlbum=name=>songs.filter(song=>song.album===name);
 function songButton(song,detail){const count=(tags[song.id]||[]).length,button=el('button',{className:'item'},el('span',{},song.name,el('small',{textContent:detail})));
@@ -107,6 +107,20 @@ function renderDetail(kind,key){const list=kind==='playlist',item=list?playlists
       remove.onclick=()=>{remove.disabled=true;change(()=>send('playlists/'+key+'/songs/'+song.id,'DELETE'),'Removed from playlist')};row.append(remove)}
     return row}));
   if(!inside.length)$('detail-list').append(nothing(list?'This playlist is empty.':'This album is empty.'))}
+
+/* ---- private player links ---- */
+let links=null,linkError='';
+async function loadLinks(){try{links=(await api('links')).links;linkError=''}catch(error){if(error.message==='login')return;linkError=/hookline_links/.test(error.message)?'Sharing is not set up yet. Run the hookline_links migration in Supabase.':'Could not load links: '+error.message}
+  renderLinks()}
+const linkAddress=link=>new URL('./#'+link.key,location.href).href;
+function renderLinks(){$('link-new').disabled=!links;
+  $('link-list').replaceChildren(...(links||[]).map(link=>{const copy=el('button',{textContent:'Copy link'}),off=el('button',{textContent:'Turn off',className:'bad'});
+    copy.setAttribute('aria-label','Copy link for '+link.name);off.setAttribute('aria-label','Turn off link for '+link.name);
+    copy.onclick=async()=>{try{await navigator.clipboard.writeText(linkAddress(link));toast('Link for '+link.name+' copied')}catch{ask({title:'Copy this link',yes:'Done',value:linkAddress(link),check:()=>''})}};
+    off.onclick=async()=>{if(await ask({title:`Turn off the link for "${link.name}"?`,text:'Anyone using it stops being able to listen. To share again you would send a new link.',yes:'Turn off'}))change(()=>send('links/'+link.id,'DELETE'),'Link turned off')};
+    return el('li',{style:'flex-wrap:wrap;padding:10px 0'},el('strong',{style:'flex:1 1 90px;overflow-wrap:anywhere',textContent:link.name}),copy,off)}));
+  if(!links?.length)$('link-list').append(el('li',{className:'none',textContent:linkError||(links?'No links yet. Nobody can use the player until you make one.':'Loading')}))}
+$('link-new').onclick=async()=>{const name=await ask({title:'Who is this link for?',yes:'Create',value:'',check:n=>!n?'Type a name, such as Family':taken(links,n)});if(name)change(()=>send('links','POST',{name}),'Link created. Tap "Copy link" to share it.')};
 
 /* ---- choose songs for a playlist ---- */
 let pickFor=null,picked=new Set(),pickBusy=false;

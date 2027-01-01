@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Library · Hookline</title>
+<title>Hookline manager</title>
+<meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dce9df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#18211b" media="(prefers-color-scheme: dark)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -19,7 +20,7 @@ button:disabled{opacity:.45;cursor:default}
 input:not([type=checkbox]),select{background:var(--bg);border:1px solid var(--soft);padding:0 12px;max-width:100%}
 input[type=checkbox]{width:22px;min-height:22px;flex:none;accent-color:var(--ink);margin:0}
 .top{background:var(--top)}.bar{display:flex;align-items:center;gap:12px;padding-block:14px}.bar h1{flex:1}.bar a{color:inherit;padding:10px 4px}
-nav{display:flex;gap:4px}nav a{flex:1;max-width:150px;text-align:center;color:inherit;text-decoration:none;font-weight:500;padding:11px 6px;border-radius:12px 12px 0 0}nav a[aria-current]{background:var(--bg);font-weight:700}
+nav{display:flex;gap:4px}nav a{flex:1 1 auto;max-width:150px;text-align:center;color:inherit;text-decoration:none;font-weight:500;padding:11px 6px;border-radius:12px 12px 0 0}nav a[aria-current]{background:var(--bg);font-weight:700}
 main{padding-block:20px 60px!important}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1 1 180px}.spread{justify-content:space-between}
 .soft,small{color:var(--soft)}small{font-size:14px;display:block}p{margin:8px 0}
@@ -45,8 +46,8 @@ audio{display:block;width:100%;margin:16px 0 12px}
 @media(max-width:420px){.bar{gap:8px}h1{font-size:24px}button{padding-inline:12px}}
 </style></head><body>
 <header class="top"><div class="in">
-<div class="bar"><h1>Library</h1><a href="index.html">Player</a><button id="add" class="go">Add songs</button></div>
-<nav aria-label="Library sections"><a href="#songs">Songs</a><a href="#playlists">Playlists</a><a href="#albums">Albums</a></nav>
+<div class="bar"><h1>Manager</h1><button id="add" class="go">Add songs</button></div>
+<nav aria-label="Library sections"><a href="#songs">Songs</a><a href="#playlists">Playlists</a><a href="#albums">Albums</a><a href="#sharing">Sharing</a></nav>
 </div></header>
 <div id="strip" hidden><div class="in"><span id="strip-text" role="status"></span><button id="strip-open">View</button></div></div>
 <main class="in">
@@ -57,6 +58,10 @@ audio{display:block;width:100%;margin:16px 0 12px}
 <section id="p-groups" hidden>
 <div class="row spread"><p id="group-help" class="soft grow"></p><button id="group-new"></button></div>
 <ul id="group-list"></ul>
+</section>
+<section id="p-sharing" hidden>
+<div class="row spread"><p class="soft grow">People with a private link can listen, but can't change anything. Make one for each person or group, and one for yourself.</p><button id="link-new">New link</button></div>
+<ul id="link-list"></ul>
 </section>
 <section id="p-detail" hidden>
 <button id="back" class="link"></button>
@@ -104,4 +109,4 @@ audio{display:block;width:100%;margin:16px 0 12px}
 <dialog id="ask" class="small" aria-labelledby="ask-title"><form id="ask-form"><h2 id="ask-title"></h2><p id="ask-text"></p><input id="ask-input" maxlength="200" aria-labelledby="ask-title" autocomplete="off"><p id="ask-error" class="err" role="alert"></p><div class="foot"><button id="ask-no" type="button">Cancel</button><button id="ask-yes" class="go"></button></div></form></dialog>
 <dialog id="login" class="small"><form id="login-form"><h2>Log in to Hookline</h2><p><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></p><p id="login-error" class="err" role="alert"></p><button class="go" style="width:100%">Log in</button></form></dialog>
 <div id="toast" popover="manual" role="status"></div>
-<script src="upload.js?v=ffmpeg-esm-1"></script><script src="manage.js?v=2"></script></body></html>
+<script src="upload.js?v=ffmpeg-esm-1"></script><script src="manage.js?v=3"></script></body></html>
