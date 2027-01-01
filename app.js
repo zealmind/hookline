@@ -72,6 +72,9 @@ function toSeg(i){const n=mix.segs.length;i=(i+n)%n;setRep(false);seg=i;au.curre
 const skip=()=>{if(!mix)newMix();else if(seg>=0)toSeg(seg+1)};
 // Like most players: early in a clip goes back one, later restarts this one.
 const back=()=>{if(!mix)newMix();else if(seg>=0)toSeg(au.currentTime-mix.segs[seg].at>3?seg:seg-1)};
+// 15 seconds back or forward. Back stops at the start of this song's part; forward past its end goes to the next one.
+function jump15(by){if(!mix||seg<0)return;const c=mix.segs[seg],to=au.currentTime+by;
+  if(to>=c.at+c.len-.5)return toSeg(seg+1);au.currentTime=Math.max(c.at+.02,to);lastT=au.currentTime;progress()}
 function setRep(v){rep=v;$('rep').classList.toggle('on',v);$('rep').setAttribute('aria-pressed',v)}
 
 /* ---- following playback ---- */
@@ -99,14 +102,14 @@ function screen(){const s=mix&&seg>=0?byId[mix.segs[seg].id]:null,n=pool().lengt
   else if(loaded&&!document.body.classList.contains('locked')){$('title').textContent=n?'Ready to play':chosen().length?'No tagged clips here':'No songs here yet';
     $('what').textContent=n?n+(n===1?' song':' songs'):chosen().length?'Turn off "Only play tagged clips" in Mix options.':'Songs will show up here once they are added.'}
   for(const i of['play','shuffle'])$(i).disabled=!n&&!mix;
-  for(const i of['prev','next','rep'])$(i).disabled=!mix;
+  for(const i of['prev','next','rep','back15','fwd15'])$(i).disabled=!mix;
   progress()}
 function progress(){const c=mix&&seg>=0?mix.segs[seg]:null,t=c?Math.max(0,Math.min(c.len,(jump??au.currentTime)-c.at)):0;
   $('fill').style.transform='scaleX('+(c?t/c.len:0)+')';$('now').textContent=fmt(t);$('len').textContent=fmt(c?Math.round(c.len):0)}
 
 /* ---- buttons ---- */
 $('play').onclick=()=>{if(!mix)return newMix();if(au.paused){retries=0;if(au.error){want=true;au.onerror()}else go()}else{want=false;au.pause()}};
-$('next').onclick=skip;$('prev').onclick=back;$('rep').onclick=()=>setRep(!rep);$('shuffle').onclick=()=>newMix();
+$('next').onclick=skip;$('prev').onclick=back;$('back15').onclick=()=>jump15(-15);$('fwd15').onclick=()=>jump15(15);$('rep').onclick=()=>setRep(!rep);$('shuffle').onclick=()=>newMix();
 if('mediaSession'in navigator){const h={play:()=>$('play').click(),pause:()=>{want=false;au.pause()},nexttrack:skip,previoustrack:back};for(const k in h)try{navigator.mediaSession.setActionHandler(k,h[k])}catch{}}
 const set=ls('set')||{};$('secs').value=set.secs||30;$('only').checked=!!set.only;$('full').checked=!!set.full;
 const clipOptions=()=>{for(const i of['only','secs'])$(i).disabled=full()};clipOptions();
@@ -114,7 +117,7 @@ const clipOptions=()=>{for(const i of['only','secs'])$(i).disabled=full()};clipO
 for(const i of['secs','only','full'])$(i).addEventListener('change',()=>{$('secs').value=Math.max(5,Math.min(300,+$('secs').value||30));ls('set',{secs:+$('secs').value,only:$('only').checked,full:full()});clipOptions();
   if(mix&&seg>=0&&!au.paused&&pool().length){ready=null;stale++;const c=mix.segs[seg];newMix({id:c.id,now:Math.max(0,c.start+au.currentTime-c.at-(c.lead||0))})}else{stop();prepareSoon()}});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT|BUTTON|SUMMARY|^A$/.test(e.target.tagName))return;
-  if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key.toLowerCase()==='n'&&mix)skip()});
+  if(e.key===' '){e.preventDefault();$('play').click()}else if(e.key==='ArrowLeft')jump15(-15);else if(e.key==='ArrowRight')jump15(15);else if(e.key.toLowerCase()==='n'&&mix)skip()});
 async function boot(){try{const v=await api('library');document.body.classList.remove('locked');tags=v.tags||{};playlists=v.playlists||[];playlistSongs=v.playlistSongs||[];
     songs=Object.entries(v.songs||{}).map(([id,s])=>({id,...s}));byId=Object.fromEntries(songs.map(s=>[s.id,s]));
     loaded=true;fillPicker();screen();if(pool().length)prepare().catch(()=>{})}

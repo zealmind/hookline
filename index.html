@@ -1,6 +1,17 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Hookline</title>
+<meta name="description" content="The best parts of your favourite songs, joined into one non-stop mix. Tap to listen.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hookline">
+<meta property="og:title" content="Hookline: a new way to listen to songs">
+<meta property="og:description" content="The best parts of your favourite songs, joined into one non-stop mix. Tap to listen.">
+<meta property="og:image" content="https://zealmind.github.io/hookline/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Hookline: a new way to listen to songs">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#dce9df" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#18211b" media="(prefers-color-scheme: dark)">
@@ -25,10 +36,10 @@ h1{font-size:clamp(28px,8vw,38px);line-height:1.1;margin:44px 0 0;padding-bottom
 #bar{height:6px;border-radius:3px;background:var(--track);overflow:hidden;margin-top:28px}
 #fill{height:100%;width:100%;background:var(--ink);transform:scaleX(0);transform-origin:left}
 .time{display:flex;justify-content:space-between;font-size:14px;color:var(--soft);font-variant-numeric:tabular-nums;margin-top:6px}
-.main{display:flex;justify-content:center;align-items:center;gap:28px;margin:20px 0}
-.main button{width:60px;height:60px;border-radius:50%;display:grid;place-items:center}
-.main #play{width:84px;height:84px;background:var(--ink);color:var(--bg)}
-svg{fill:currentColor;width:30px;height:30px}#play svg{width:38px;height:38px}
+.main{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:20px 0}
+.main button{width:52px;height:56px;padding:0;border-radius:50%;display:grid;place-items:center}
+.main #play{width:84px;height:84px;flex:none;background:var(--ink);color:var(--bg)}
+svg{fill:currentColor;width:30px;height:30px}#back15 svg,#fwd15 svg{width:38px;height:38px}#play svg{width:38px;height:38px}
 #play .b,body.playing #play .a{display:none}body.playing #play .b{display:block}
 .more{display:flex;justify-content:center;gap:8px}
 .more button{min-height:44px;padding:0 18px;border-radius:22px;font-weight:500}
@@ -51,7 +62,9 @@ details{text-align:start}summary{cursor:pointer;min-height:44px;display:flex;ali
 <div class="time" aria-hidden="true"><span id="now">0:00</span><span id="len">0:00</span></div>
 <div class="main">
 <button id="prev" aria-label="Previous clip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z"/></svg></button>
+<button id="back15" aria-label="Back 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5V1.5L7 6l5 4.5V7a6.5 6.5 0 1 1-6.5 6.5h-2A8.5 8.5 0 1 0 12 5z"/><text x="12" y="16.3" text-anchor="middle" font-size="7.5" font-weight="700">15</text></svg></button>
 <button id="play" aria-label="Play"><svg class="a" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg><svg class="b" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z"/></svg></button>
+<button id="fwd15" aria-label="Forward 15 seconds"><svg viewBox="0 0 24 24" aria-hidden="true"><path transform="matrix(-1 0 0 1 24 0)" d="M12 5V1.5L7 6l5 4.5V7a6.5 6.5 0 1 1-6.5 6.5h-2A8.5 8.5 0 1 0 12 5z"/><text x="12" y="16.3" text-anchor="middle" font-size="7.5" font-weight="700">15</text></svg></button>
 <button id="next" aria-label="Next clip"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 5H18v14h-2.5zM5 5v14l9.5-7z"/></svg></button>
 </div>
 <div class="more"><button id="shuffle">Reshuffle</button><button id="rep" aria-pressed="false">Repeat clip</button></div>
@@ -64,4 +77,4 @@ details{text-align:start}summary{cursor:pointer;min-height:44px;display:flex;ali
 </div>
 <div id="toast" role="status" hidden></div>
 <audio id="au" preload="auto"></audio>
-<script src="app.js?v=4"></script></body></html>
+<script src="app.js?v=5"></script></body></html>
