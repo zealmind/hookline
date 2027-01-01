@@ -1,95 +1,107 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
-<title>Manage library · Hookline</title>
-<meta name="theme-color" content="#dce9df">
+<title>Library · Hookline</title>
+<meta name="theme-color" content="#dce9df" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#18211b" media="(prefers-color-scheme: dark)">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;500;700&display=swap">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfcfa,#171c18);--ink:light-dark(#29342d,#f0f4f0);--soft:light-dark(#64746a,#b5c0b7);--line:light-dark(#dce5dd,#354139);--hit:light-dark(#eaf1eb,#2d3930);--hot:#dce9df;--dark:#293b30}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 'Familjen Grotesk',system-ui,sans-serif}
-.band{padding:24px max(5vw,16px)}.in{max-width:1100px;margin:auto}
-h1{font-size:clamp(28px,5vw,46px);line-height:1.05;margin:0 0 6px}h2{font-size:25px;margin:0 0 12px}h3{font-size:19px;margin:0}
-button,input,select,.pick{font:inherit;min-height:44px;border-radius:8px}
-button,.pick{cursor:pointer;border:0;padding:8px 14px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
-:focus-visible,.pick:focus-within{outline:3px solid currentColor;outline-offset:2px}
-button{background:var(--dark);color:#fff}button.alt,.pick.alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
-button:disabled{opacity:.5;cursor:not-allowed}
-.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.gap{margin-top:12px}
-section.card{margin:18px 0;padding:18px;border:1px solid var(--line);border-radius:12px}
-input,select{background:var(--bg);color:var(--ink);border:2px solid var(--line);padding:0 12px}
-input[type=search]{flex:1 1 180px}
-.pick{position:relative;background:var(--ink);color:var(--bg)}.pick.alt{background:transparent;color:var(--ink)}
-.pick input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
-.note,.muted{color:var(--soft)}.note{max-width:75ch}
-#upload-status,#message{min-height:1.5em;color:var(--soft)}
-#album-list,#song-list,#playlist-list{list-style:none;margin:0;padding:0}
-#album-list>li,#song-list>li,.playlist{padding:12px 0;border-top:1px solid var(--line)}
-#song-list>li{display:grid;grid-template-columns:minmax(160px,1fr) minmax(150px,.7fr) minmax(180px,.9fr) auto;gap:10px;align-items:center}
-.playlist{margin-top:10px}.playlist summary{font-weight:700;cursor:pointer;padding:8px 0}
-.playlist ul{list-style:none;margin:0;padding:0}.playlist li{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
-.playlist li span{flex:1;overflow-wrap:anywhere}
-.album-row,.song-title{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
-.album-row strong{flex:1}
-dialog{border:0;border-radius:14px;padding:24px;background:var(--bg);color:var(--ink);width:min(92vw,380px)}
-dialog::backdrop{background:var(--hot)}dialog h2{margin:0 0 12px}
-dialog input,dialog button{width:100%;margin-top:10px}
-#tag-editor{width:min(94vw,760px);max-height:90vh;overflow:auto}
-#tag-editor .tag-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
-#tag-editor .tag-heading button,#tag-editor .row button{width:auto;margin-top:0}
-#tag-audio{display:block;width:100%;margin:16px 0}
-#tag-clips{list-style:none;margin:12px 0;padding:0}
-#tag-clips li{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
-#tag-clips input{width:92px;margin:0;font-variant-numeric:tabular-nums}
-#tag-clips button{width:auto;margin-top:0}
-#tag-status{min-height:1.5em;color:var(--soft)}
-#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 14px;max-width:92vw}
-@media(max-width:720px){#song-list>li{grid-template-columns:1fr 1fr}.song-title{grid-column:1/-1}.row>*{max-width:100%}}
+:root{color-scheme:light dark;--top:light-dark(#dce9df,#18211b);--bg:light-dark(#fbfcfa,#1d2620);--ink:light-dark(#293b30,#e6f0e8);--soft:light-dark(#5b6d61,#a9bbae);--line:light-dark(#dce5dd,#354139);--hit:light-dark(#eef4ef,#29352d);--bad:light-dark(#a8322a,#ffa79e)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 'Familjen Grotesk',system-ui,sans-serif}
+.in{max-width:760px;margin:auto;padding:0 16px}
+h1,h2,h3{line-height:1.15;margin:0;overflow-wrap:anywhere}h1{font-size:28px}h2{font-size:24px}h3{font-size:17px;margin:26px 0 8px}
+button,input,select{font:inherit;color:inherit;min-height:44px;border-radius:10px}
+button,.file{cursor:pointer;border:0;padding:8px 16px;font-weight:700;background:var(--hit)}
+button.go{background:var(--ink);color:var(--bg)}button.link{background:none;padding:8px 0;font-weight:500;text-decoration:underline}button.bad{color:var(--bad)}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible,.file:focus-within{outline:3px solid currentColor;outline-offset:2px}
+input:not([type=checkbox]),select{background:var(--bg);border:1px solid var(--soft);padding:0 12px;max-width:100%}
+input[type=checkbox]{width:22px;min-height:22px;flex:none;accent-color:var(--ink);margin:0}
+.top{background:var(--top)}.bar{display:flex;align-items:center;gap:12px;padding-block:14px}.bar h1{flex:1}.bar a{color:inherit;padding:10px 4px}
+nav{display:flex;gap:4px}nav a{flex:1;max-width:150px;text-align:center;color:inherit;text-decoration:none;font-weight:500;padding:11px 6px;border-radius:12px 12px 0 0}nav a[aria-current]{background:var(--bg);font-weight:700}
+main{padding-block:20px 60px!important}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1 1 180px}.spread{justify-content:space-between}
+.soft,small{color:var(--soft)}small{font-size:14px;display:block}p{margin:8px 0}
+ul{list-style:none;margin:12px 0;padding:0}li{border-top:1px solid var(--line);display:flex;align-items:center;gap:10px}li.none{padding:28px 0;color:var(--soft);display:block}
+.item{flex:1;text-align:start;background:none;font-weight:500;padding:10px 6px;border-radius:0;display:flex;align-items:center;gap:12px;min-height:60px}.item:hover{background:var(--hit)}
+.item>span:first-child{flex:1;overflow-wrap:anywhere}.item::after{content:"›";font-size:24px;color:var(--soft)}
+.tag{font-size:14px;font-weight:700;background:var(--hit);border-radius:12px;padding:3px 10px;white-space:nowrap}
+#strip{background:var(--ink);color:var(--bg)}#strip .in{display:flex;align-items:center;gap:12px;padding-block:6px}#strip span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#strip button{background:none;text-decoration:underline}
+dialog{border:0;border-radius:16px;padding:20px;background:var(--bg);color:var(--ink);width:min(94vw,560px);max-height:92dvh;overflow:auto}dialog::backdrop{background:#0009}#login::backdrop{background:var(--top)}
+dialog.small{width:min(92vw,380px)}dialog.small input{width:100%;margin-top:6px}
+.head{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.head button{flex:none}
+.foot{display:flex;gap:10px;justify-content:flex-end;margin-top:18px}
+audio{display:block;width:100%;margin:16px 0 12px}
+.marks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#clips li{flex-wrap:wrap;padding:8px 0}#clips input{width:84px;font-variant-numeric:tabular-nums}#clips .end{margin-inline-start:auto}
+.check{display:flex;gap:12px;align-items:center;min-height:48px;flex:1;cursor:pointer;overflow-wrap:anywhere}
+#pick-list{max-height:46dvh;overflow:auto}
+.file{position:relative;display:flex;align-items:center;justify-content:center;min-height:56px;flex:1 1 180px;border-radius:10px}.file input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+#queue{max-height:30dvh;overflow:auto}#queue li{padding:8px 0}#queue li>span{flex:1;overflow-wrap:anywhere}.err{color:var(--bad)}
+#up-album{width:100%}
+#toast{position:fixed;inset:auto auto 20px 50%;transform:translateX(-50%);margin:0;border:0;width:max-content;max-width:92vw;background:var(--ink);color:var(--bg);border-radius:10px;padding:10px 16px}
+@media(max-width:420px){.bar{gap:8px}h1{font-size:24px}button{padding-inline:12px}}
 </style></head><body>
-<header class="band" style="background:var(--hot);color:var(--dark)"><div class="in">
-<div class="row" style="justify-content:space-between"><div><h1>Manage your library</h1><p class="note">Albums are physical folders. Playlists are virtual lists that can contain songs from any album.</p></div><a class="pick alt" href="index.html">Back to player</a></div>
+<header class="top"><div class="in">
+<div class="bar"><h1>Library</h1><a href="index.html">Player</a><button id="add" class="go">Add songs</button></div>
+<nav aria-label="Library sections"><a href="#songs">Songs</a><a href="#playlists">Playlists</a><a href="#albums">Albums</a></nav>
 </div></header>
-<main class="band"><div class="in">
-<section class="card" aria-labelledby="upload-heading">
-<h2 id="upload-heading">Add songs to an album</h2>
-<p class="note">Only the normalized playable MP3 is stored for new uploads. Choose a folder to use each song's parent folder as its album, or enter one album for selected files. The first conversion downloads about 31 MB and uses your device's CPU and memory.</p>
-<div class="row"><input id="upload-album" list="album-options" placeholder="Album folder name for selected files" aria-label="Album folder name"><datalist id="album-options"></datalist></div>
-<div class="row gap"><label class="pick">Choose songs<input id="upload-files" type="file" multiple accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><label class="pick alt">Choose folders<input id="upload-folders" type="file" multiple webkitdirectory directory accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><button id="upload-start" disabled>Upload selected</button><button id="upload-clear" class="alt" hidden>Clear queue</button></div>
-<p id="upload-status" role="status"></p>
-</section>
-
-<section class="card" aria-labelledby="albums-heading">
-<h2 id="albums-heading">Albums</h2>
-<form id="album-form" class="row"><input id="new-album" maxlength="200" placeholder="New album folder name" required aria-label="New album folder name"><button>Create album</button></form>
-<p class="note">An album can be deleted only when it is empty. Deleting a song permanently removes its playable file and any playlist references.</p>
-<ul id="album-list"></ul>
-</section>
-
-<section class="card" aria-labelledby="songs-heading">
-<h2 id="songs-heading">Songs</h2>
-<p class="note">Edit a song's clip tags here. They determine the parts used in mixes.</p>
-<div class="row"><input id="song-search" type="search" placeholder="Find a song" aria-label="Find a song"><select id="song-filter" aria-label="Filter songs by album"><option value="">All albums</option></select></div>
+<div id="strip" hidden><div class="in"><span id="strip-text" role="status"></span><button id="strip-open">View</button></div></div>
+<main class="in">
+<section id="p-songs">
+<div class="row"><input id="search" class="grow" type="search" placeholder="Search songs" aria-label="Search songs"><select id="filter" aria-label="Show songs"></select></div>
 <ul id="song-list"></ul>
 </section>
-
-<section class="card" aria-labelledby="playlists-heading">
-<h2 id="playlists-heading">Playlists</h2>
-<form id="playlist-form" class="row"><input id="new-playlist" maxlength="200" placeholder="New playlist name" required aria-label="New playlist name"><button>Create playlist</button></form>
-<p class="note">Removing a song from a playlist removes only that reference; the song stays in its album and library.</p>
-<ul id="playlist-list"></ul>
+<section id="p-groups" hidden>
+<div class="row spread"><p id="group-help" class="soft grow"></p><button id="group-new"></button></div>
+<ul id="group-list"></ul>
 </section>
-<p id="message" role="status"></p>
-<p><button id="logout" class="alt">Log out</button></p>
-</div></main>
-<div id="toast" hidden></div>
-<dialog id="tag-editor" aria-labelledby="tag-title">
-<div class="tag-heading"><div><h2 id="tag-title">Edit clip tags</h2><p id="tag-album" class="note"></p></div><button id="tag-close" class="alt" type="button">Done</button></div>
-<audio id="tag-audio" controls preload="metadata"></audio>
-<div class="row"><span>Position: <strong id="tag-time">0:00.0</strong></span><button id="tag-start" type="button" disabled>Mark start</button><button id="tag-end" type="button" disabled>Mark end</button></div>
-<p class="note">Play the song and mark the start and end, or edit a clip's times below. Clips must be at least one second long.</p>
-<p id="tag-status" role="status"></p>
-<ul id="tag-clips"></ul>
+<section id="p-detail" hidden>
+<button id="back" class="link"></button>
+<h2 id="detail-name"></h2><p id="detail-info" class="soft"></p>
+<div class="row"><button id="detail-add" class="go"></button><button id="detail-rename">Rename</button><button id="detail-delete" class="bad">Delete</button></div>
+<ul id="detail-list"></ul>
+</section>
+<p><button id="logout" class="link">Log out</button></p>
+</main>
+
+<dialog id="song" aria-labelledby="song-name">
+<div class="head"><div><h2 id="song-name"></h2><small id="song-len"></small></div><button id="song-close">Done</button></div>
+<h3>Clips</h3>
+<p class="soft">Clips are the parts the player uses. Play the song, then tap where your favourite part starts and ends. Without clips, the player picks a random part.</p>
+<audio id="audio" controls preload="metadata"></audio>
+<div class="marks"><button id="mark-start" disabled>Clip starts here</button><button id="mark-end" disabled>Clip ends here</button></div>
+<p id="song-status" class="soft" role="status"></p>
+<ul id="clips"></ul>
+<h3>Playlists</h3><ul id="song-playlists"></ul><button id="song-new-playlist">New playlist</button>
+<h3><label for="song-album">Album</label></h3><select id="song-album"></select>
+<h3>Remove</h3><button id="song-delete" class="bad">Delete song from library</button>
 </dialog>
-<dialog id="login"><form id="login-form"><h2>Log in to Hookline</h2><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required><button>Log in</button><p id="login-error" role="alert"></p></form></dialog>
-<script src="upload.js?v=ffmpeg-esm-1"></script><script src="manage.js"></script></body></html>
+
+<dialog id="picker" aria-labelledby="pick-title">
+<div class="head"><h2 id="pick-title"></h2><button id="pick-close">Cancel</button></div>
+<p><input id="pick-search" type="search" placeholder="Search songs or albums" aria-label="Search songs or albums" style="width:100%"></p>
+<label class="check"><input id="pick-all" type="checkbox">Select all shown</label>
+<ul id="pick-list"></ul>
+<div class="foot"><button id="pick-go" class="go" disabled>Add songs</button></div>
+</dialog>
+
+<dialog id="upload" aria-labelledby="up-title">
+<div class="head"><h2 id="up-title">Add songs</h2><button id="up-close">Close</button></div>
+<h3>1. Choose your music</h3>
+<div class="row"><label class="file">Choose songs<input id="up-files" type="file" multiple accept=".mp3,.m4a,.aac,.wav,.ogg,.opus,.flac"></label><label class="file">Choose a folder<input id="up-folder" type="file" multiple webkitdirectory></label></div>
+<p id="up-note" class="soft">If you choose a folder, its name becomes the album.</p>
+<ul id="queue"></ul>
+<div id="up-album-box"><h3><label for="up-album">2. Album for these songs</label></h3>
+<input id="up-album" list="album-names" maxlength="200" placeholder="Pick an album or type a new name" autocomplete="off"><datalist id="album-names"></datalist></div>
+<p class="soft">Keep this page open until it finishes. The first upload also downloads a 31 MB converter.</p>
+<p id="up-status" role="status"></p>
+<div class="foot"><button id="up-clear" hidden>Clear list</button><button id="up-go" class="go" disabled>Upload</button></div>
+</dialog>
+
+<dialog id="ask" class="small" aria-labelledby="ask-title"><form id="ask-form"><h2 id="ask-title"></h2><p id="ask-text"></p><input id="ask-input" maxlength="200" aria-labelledby="ask-title" autocomplete="off"><p id="ask-error" class="err" role="alert"></p><div class="foot"><button id="ask-no" type="button">Cancel</button><button id="ask-yes" class="go"></button></div></form></dialog>
+<dialog id="login" class="small"><form id="login-form"><h2>Log in to Hookline</h2><p><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required></p><p id="login-error" class="err" role="alert"></p><button class="go" style="width:100%">Log in</button></form></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<script src="upload.js?v=ffmpeg-esm-1"></script><script src="manage.js?v=2"></script></body></html>
